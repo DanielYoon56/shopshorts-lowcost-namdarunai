@@ -11,6 +11,7 @@ import re
 from datetime import datetime
 import streamlit as st
 from dotenv import load_dotenv
+from clipboard_image_component import paste_image
 
 def is_port_open(port=3000, host="127.0.0.1"):
     try:
@@ -542,7 +543,11 @@ def sync_remotion_active_project(folder_path):
         "durationInFrames": duration_in_frames,
         "sceneData": scenes
     }
-    if any(c["hasVideo"] for c in cut_videos_info):
+    has_cut_images = any(
+        os.path.exists(os.path.join(folder_path, "assets", f"cut{i}_9_16.jpg"))
+        for i in range(1, 7)
+    )
+    if any(c["hasVideo"] for c in cut_videos_info) or has_cut_images:
         active_props["cutVideos"] = cut_videos_info
     src_props_path = os.path.join(MY_VIDEO_DIR, "src", "active_props.json")
     try:
@@ -838,11 +843,16 @@ with tab_research:
     st.markdown("#### 📷 실물 제품 사진 업로드 (스킬 핵심 기능)")
     st.caption("실물 사진을 업로드하면 Gemini 비전 AI가 제품의 실제 외형(색상, 재질, 형태, LED 등)을 정밀 분석하여 일관된 9:16 에셋을 생성합니다.")
     
-    uploaded_file = st.file_uploader(
-        "실물 제품 사진 파일 선택 (JPG / PNG)",
-        type=["jpg", "jpeg", "png"],
-        key=f"ref_image_uploader_{selected_folder}"
-    )
+    col_upload, col_paste = st.columns([3, 1])
+    with col_upload:
+        uploaded_file = st.file_uploader(
+            "실물 제품 사진 파일 선택 (JPG / PNG)",
+            type=["jpg", "jpeg", "png"],
+            key=f"ref_image_uploader_{selected_folder}"
+        )
+    with col_paste:
+        st.caption("이미지를 복사한 뒤 아래 버튼을 누르세요.")
+        pasted_result = paste_image(key=f"ref_image_paste_{selected_folder}")
     
     ref_image_path = os.path.join(current_project_path, "assets", "ref_cut1.png")
     if uploaded_file is not None:
@@ -850,6 +860,10 @@ with tab_research:
         with open(ref_image_path, "wb") as f:
             f.write(uploaded_file.getbuffer())
         st.success(f"실물 레퍼런스 사진 등록 완료: `assets/ref_cut1.png`")
+    if pasted_result.image is not None:
+        os.makedirs(os.path.join(current_project_path, "assets"), exist_ok=True)
+        pasted_result.image.save(ref_image_path, format="PNG")
+        st.success("클립보드 이미지 등록 완료: `assets/ref_cut1.png`")
         
     if os.path.exists(ref_image_path):
         col_img_prev, col_img_info = st.columns([1, 3])

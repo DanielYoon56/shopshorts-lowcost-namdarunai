@@ -1,200 +1,273 @@
 {
-  "folderName": "261120_충전식 손난로",
+  "folderName": "261123_마농 손난로",
   "audioFileName": "output_1.2x.wav",
-  "durationInFrames": 711,
+  "durationInFrames": 731,
+  "cutVideos": [
+    { "cutIndex": 1, "hasVideo": false, "fileName": null },
+    { "cutIndex": 2, "hasVideo": false, "fileName": null },
+    { "cutIndex": 3, "hasVideo": false, "fileName": null },
+    { "cutIndex": 4, "hasVideo": false, "fileName": null },
+    { "cutIndex": 5, "hasVideo": false, "fileName": null },
+    { "cutIndex": 6, "hasVideo": false, "fileName": null }
+  ],
   "sceneData": [
     {
       "scene_id": 1,
       "start": 0.0,
-      "end": 1.62,
-      "duration_frames": 48,
+      "end": 1.2,
+      "duration_frames": 36,
       "text_blocks": [
         {
-          "text": "아직도 일회용 핫팩",
+          "text": "겨울마다 손끝이",
           "start": 0.0,
-          "end": 1.62
+          "end": 1.2
         }
       ]
     },
     {
       "scene_id": 2,
-      "start": 1.62,
-      "end": 3.64,
-      "duration_frames": 60,
+      "start": 1.2,
+      "end": 2.4,
+      "duration_frames": 36,
       "text_blocks": [
         {
-          "text": "흔들면서 기다리세요?",
-          "start": 1.62,
-          "end": 3.64
+          "text": "꽁꽁 얼어붙어서",
+          "start": 1.2,
+          "end": 2.4
         }
       ]
     },
     {
       "scene_id": 3,
-      "start": 3.64,
-      "end": 5.18,
-      "duration_frames": 46,
+      "start": 2.4,
+      "end": 3.6,
+      "duration_frames": 36,
       "text_blocks": [
         {
-          "text": "솔직히 흔들다 버리는",
-          "start": 3.64,
-          "end": 5.18
+          "text": "고생 많으셨죠?",
+          "start": 2.4,
+          "end": 3.6
         }
       ]
     },
     {
       "scene_id": 4,
-      "start": 5.18,
-      "end": 6.72,
-      "duration_frames": 46,
+      "start": 3.6,
+      "end": 4.84,
+      "duration_frames": 37,
       "text_blocks": [
         {
-          "text": "핫팩은 손끝만 시렵고",
-          "start": 5.18,
-          "end": 6.72
+          "text": "매번 흔들어야 하는",
+          "start": 3.6,
+          "end": 4.84
         }
       ]
     },
     {
       "scene_id": 5,
-      "start": 6.72,
-      "end": 7.92,
-      "duration_frames": 36,
+      "start": 4.84,
+      "end": 5.92,
+      "duration_frames": 32,
       "text_blocks": [
         {
-          "text": "답답했거든요.",
-          "start": 6.72,
-          "end": 7.92
+          "text": "일회용 핫팩 대신",
+          "start": 4.84,
+          "end": 5.92
         }
       ]
     },
     {
       "scene_id": 6,
-      "start": 7.92,
-      "end": 9.54,
-      "duration_frames": 48,
+      "start": 5.92,
+      "end": 6.85,
+      "duration_frames": 27,
       "text_blocks": [
         {
-          "text": "직접 써보고 딱 느낀 게",
-          "start": 7.92,
-          "end": 9.54
+          "text": "조약돌 감성의",
+          "start": 5.92,
+          "end": 6.85
         }
       ]
     },
     {
       "scene_id": 7,
-      "start": 9.54,
-      "end": 10.98,
-      "duration_frames": 43,
+      "start": 6.85,
+      "end": 7.93,
+      "duration_frames": 32,
       "text_blocks": [
         {
-          "text": "켜자마자 양면에서",
-          "start": 9.54,
-          "end": 10.98
+          "text": "충전식 손난로를",
+          "start": 6.85,
+          "end": 7.93
         }
       ]
     },
     {
       "scene_id": 8,
-      "start": 10.98,
-      "end": 12.6,
-      "duration_frames": 48,
+      "start": 7.93,
+      "end": 8.86,
+      "duration_frames": 27,
       "text_blocks": [
         {
-          "text": "온기가 바로 퍼져요.",
-          "start": 10.98,
-          "end": 12.6
+          "text": "만나보세요.",
+          "start": 7.93,
+          "end": 8.86
         }
       ]
     },
     {
       "scene_id": 9,
-      "start": 12.6,
-      "end": 14.02,
-      "duration_frames": 42,
+      "start": 8.86,
+      "end": 10.55,
+      "duration_frames": 50,
       "text_blocks": [
         {
-          "text": "보들보들한 그립감에",
-          "start": 12.6,
-          "end": 14.02
+          "text": "부드러운 조약돌 디자인에",
+          "start": 8.86,
+          "end": 10.55
         }
       ]
     },
     {
       "scene_id": 10,
-      "start": 14.02,
-      "end": 15.59,
-      "duration_frames": 47,
+      "start": 10.55,
+      "end": 11.77,
+      "duration_frames": 36,
       "text_blocks": [
         {
-          "text": "실시간 배터리 잔량까지",
-          "start": 14.02,
-          "end": 15.59
+          "text": "켜자마자 양면에서",
+          "start": 10.55,
+          "end": 11.77
         }
       ]
     },
     {
       "scene_id": 11,
-      "start": 15.59,
-      "end": 17.16,
-      "duration_frames": 47,
+      "start": 11.77,
+      "end": 12.69,
+      "duration_frames": 27,
       "text_blocks": [
         {
-          "text": "눈으로 바로 보입니다.",
-          "start": 15.59,
-          "end": 17.16
+          "text": "따뜻한 온기가",
+          "start": 11.77,
+          "end": 12.69
         }
       ]
     },
     {
       "scene_id": 12,
-      "start": 17.16,
-      "end": 19.14,
-      "duration_frames": 59,
+      "start": 12.69,
+      "end": 13.46,
+      "duration_frames": 23,
       "text_blocks": [
         {
-          "text": "10,000mAh 대용량이라",
-          "start": 17.16,
-          "end": 19.14
+          "text": "퍼집니다.",
+          "start": 12.69,
+          "end": 13.46
         }
       ]
     },
     {
       "scene_id": 13,
-      "start": 19.14,
-      "end": 20.55,
-      "duration_frames": 42,
+      "start": 13.46,
+      "end": 14.72,
+      "duration_frames": 37,
       "text_blocks": [
         {
-          "text": "캠핑 가도 밤새 든든하게",
-          "start": 19.14,
-          "end": 20.55
+          "text": "원형 LED 창으로",
+          "start": 13.46,
+          "end": 14.72
         }
       ]
     },
     {
       "scene_id": 14,
-      "start": 20.55,
-      "end": 21.68,
-      "duration_frames": 33,
+      "start": 14.72,
+      "end": 15.82,
+      "duration_frames": 32,
       "text_blocks": [
         {
-          "text": "손을 지켜줍니다.",
-          "start": 20.55,
-          "end": 21.68
+          "text": "온도를 3단계로",
+          "start": 14.72,
+          "end": 15.82
         }
       ]
     },
     {
       "scene_id": 15,
-      "start": 21.68,
-      "end": 23.68,
-      "duration_frames": 60,
+      "start": 15.82,
+      "end": 17.7,
+      "duration_frames": 56,
       "text_blocks": [
         {
-          "text": "프로필 링크를 참조하세요.",
-          "start": 21.68,
-          "end": 23.68
+          "text": "간편하게 조절할 수 있어요.",
+          "start": 15.82,
+          "end": 17.7
+        }
+      ]
+    },
+    {
+      "scene_id": 16,
+      "start": 17.7,
+      "end": 19.75,
+      "duration_frames": 61,
+      "text_blocks": [
+        {
+          "text": "1만 mAh 대용량 배터리로",
+          "start": 17.7,
+          "end": 19.75
+        }
+      ]
+    },
+    {
+      "scene_id": 17,
+      "start": 19.75,
+      "end": 21.12,
+      "duration_frames": 41,
+      "text_blocks": [
+        {
+          "text": "스마트폰 충전까지",
+          "start": 19.75,
+          "end": 21.12
+        }
+      ]
+    },
+    {
+      "scene_id": 18,
+      "start": 21.12,
+      "end": 22.66,
+      "duration_frames": 46,
+      "text_blocks": [
+        {
+          "text": "한 번에 해결됩니다.",
+          "start": 21.12,
+          "end": 22.66
+        }
+      ]
+    },
+    {
+      "scene_id": 19,
+      "start": 22.66,
+      "end": 23.51,
+      "duration_frames": 25,
+      "text_blocks": [
+        {
+          "text": "프로필 링크를",
+          "start": 22.66,
+          "end": 23.51
+        }
+      ]
+    },
+    {
+      "scene_id": 20,
+      "start": 23.51,
+      "end": 24.36,
+      "duration_frames": 25,
+      "text_blocks": [
+        {
+          "text": "참조하세요.",
+          "start": 23.51,
+          "end": 24.36
         }
       ]
     }

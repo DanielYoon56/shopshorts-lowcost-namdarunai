@@ -176,11 +176,18 @@ def main():
             "fileName": found_name
         })
 
-    has_cut_sequence = any(c["hasVideo"] for c in cut_videos_info)
+    has_cut_video_clips = any(c["hasVideo"] for c in cut_videos_info)
+    has_cut_images = any(
+        os.path.exists(os.path.join(folder_path, "assets", f"cut{i}_9_16.jpg"))
+        for i in range(1, 7)
+    )
+
+    # 1. 컷 비디오 클립이 있는 경우 우선 적용
+    has_cut_sequence = has_cut_video_clips
     if has_cut_sequence:
         print(f"[*] 6컷 AI 비디오 시퀀스 모드 감지됨 ({sum(1 for c in cut_videos_info if c['hasVideo'])}/6개 컷 클립 적용)")
 
-    # 단일 배경 비디오 파일 검색 (6컷 시퀀스가 없는 경우에만 단일 비디오 탐색)
+    # 단일 배경 비디오 파일 검색 (6컷 비디오 클립이 없는 경우 탐색)
     video_extensions = ["mp4", "mov", "mkv", "webm", "avi"]
     single_video_file = None
     single_video_path = None
@@ -207,6 +214,11 @@ def main():
                 single_video_path = cand_videos[0]
                 single_video_file = os.path.basename(single_video_path)
                 print(f"[*] 단일 배경 비디오 감지됨: {single_video_file}")
+
+    # 2. 단일 비디오가 없고 6컷 AI 에셋 이미지가 있는 경우 6컷 시퀀스 모드 활성화
+    if not single_video_path and has_cut_images:
+        has_cut_sequence = True
+        print("[*] 6컷 AI 에셋 이미지 시퀀스 모드 활성화 (크로스페이드 디졸브 및 켄 번스 무빙 적용)")
 
     if single_video_path:
         # 단일 비디오 최적화 진행

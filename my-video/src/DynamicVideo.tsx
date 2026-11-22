@@ -8,6 +8,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
+  interpolate,
 } from "remotion";
 import { z } from "zod";
 import { loadFont } from "@remotion/google-fonts/NotoSansKR";
@@ -174,15 +175,66 @@ const SubtitleOverlay: React.FC<{
   );
 };
 
-// Scene Video Component with graceful fallback (비디오가 없으면 9:16 AI 에셋 이미지 렌더링)
-const SceneVideo: React.FC<{
-  folderName: string;
-  sceneId: number;
+// Smooth Cut Media Component with Crossfade Dissolve & Ken Burns Camera Motion
+const SmoothCutMedia: React.FC<{
+  videoSrc?: string | null;
+  imageSrc: string;
   hasVideo: boolean;
-}> = ({ folderName, sceneId, hasVideo }) => {
-  const videoSrc = staticFile(`outputs/${folderName}/scene${sceneId}.mp4`);
-  const cutIndex = ((sceneId - 1) % 6) + 1;
-  const imageSrc = staticFile(`outputs/${folderName}/assets/cut${cutIndex}_9_16.jpg`);
+  durationInFrames: number;
+  isFirstCut: boolean;
+  isLastCut: boolean;
+  cutIndex: number;
+  transitionFrames?: number;
+}> = ({
+  videoSrc,
+  imageSrc,
+  hasVideo,
+  durationInFrames,
+  isFirstCut,
+  cutIndex,
+  transitionFrames = 10,
+}) => {
+  const frame = useCurrentFrame();
+
+  // 1. 크로스페이드(디졸브) 오버랩 효과
+  // 첫 컷이 아닐 때 이전 컷 위로 부드럽게 0 -> 1 페이드인
+  const effectiveTransition = Math.min(
+    transitionFrames,
+    Math.max(1, Math.floor(durationInFrames / 2))
+  );
+  const fadeInOpacity = isFirstCut
+    ? 1
+    : interpolate(frame, [0, effectiveTransition], [0, 1], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+
+  // 2. 켄 번스(Ken Burns) 미세 카메라 모션 효과
+  // 정지 이미지일 때 미세 줌인/줌아웃 및 슬로우 팬으로 영상 생동감 부여 (컷 전환 튐 방지)
+  const isZoomIn = cutIndex % 2 !== 0;
+  const scale = hasVideo
+    ? 1.0
+    : interpolate(
+        frame,
+        [0, Math.max(1, durationInFrames)],
+        isZoomIn ? [1.0, 1.06] : [1.06, 1.0],
+        {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        }
+      );
+
+  const translateY = hasVideo
+    ? 0
+    : interpolate(
+        frame,
+        [0, Math.max(1, durationInFrames)],
+        cutIndex % 3 === 0 ? [-10, 10] : cutIndex % 3 === 1 ? [10, -10] : [0, 0],
+        {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        }
+      );
 
   return (
     <div
@@ -190,36 +242,50 @@ const SceneVideo: React.FC<{
         width: "100%",
         height: "100%",
         position: "relative",
-        background: "linear-gradient(135deg, #1e1e2f 0%, #11111b 100%)",
+        background: "#000000",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
+        overflow: "hidden",
+        opacity: fadeInOpacity,
       }}
     >
-      {hasVideo ? (
-        <Video
-          src={videoSrc}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
-          muted
-          loop
-        />
-      ) : (
-        <Img
-          src={imageSrc}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
-          onError={(e) => {
-            (e.target as HTMLElement).style.display = "none";
-          }}
-        />
-      )}
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          transform: `scale(${scale}) translateY(${translateY}px)`,
+          transformOrigin: "center center",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        {hasVideo && videoSrc ? (
+          <Video
+            src={videoSrc}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+            }}
+            muted
+            loop
+          />
+        ) : (
+          <Img
+            src={imageSrc}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+            }}
+            onError={(e) => {
+              (e.target as HTMLElement).style.display = "none";
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 };
@@ -241,18 +307,44 @@ export const DynamicVideo: React.FC<DynamicVideoProps> = ({
     ? staticFile(`outputs/${folderName}/${videoFileName}`)
     : null;
 
-  const hasCutSequence = cutVideos && cutVideos.some((c) => c.hasVideo);
+  // 6컷 시퀀스 모드 판단:
+  // 1) cutVideos가 전달되었거나,
+  // 2) 단일 비디오가 없고 씬별 mp4도 없는 경우 기본 6컷 이미지 시퀀스 자동 적용
+  const hasSceneVideos = sceneData && sceneData.some((s) => s.has_video);
+  const useCutSequence =
+    (cutVideos && cutVideos.length > 0) || (!singleVideoSrc && !hasSceneVideos);
+
+  const cutsToRender =
+    cutVideos && cutVideos.length > 0
+      ? cutVideos
+      : [1, 2, 3, 4, 5, 6].map((idx) => ({
+          cutIndex: idx,
+          hasVideo: false,
+          fileName: null,
+        }));
+
+  const transitionFrames = 10; // 약 0.33초 부드러운 크로스페이드
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000" }}>
       {/* 1. Background Video Layer */}
-      {hasCutSequence ? (
-        // 6컷 AI 비디오 시퀀스 모드 (Flow, Kling, Luma 등에서 생성한 6개 클립 자동 연속 재생)
-        cutVideos.map((cut, idx) => {
-          const totalCuts = cutVideos.length;
+      {useCutSequence ? (
+        // 6컷 AI 비디오/이미지 시퀀스 모드 (부드러운 크로스페이드 오버랩 + 켄 번스 무빙)
+        cutsToRender.map((cut, idx) => {
+          const totalCuts = cutsToRender.length;
           const startFrame = Math.round((idx * durationInFrames) / totalCuts);
           const endFrame = Math.round(((idx + 1) * durationInFrames) / totalCuts);
           const cutDuration = Math.max(1, endFrame - startFrame);
+          const isLastCut = idx === totalCuts - 1;
+
+          // 이전 컷이 다음 컷이 페이드인되는 동안 아래에서 받쳐주도록 sequenceDuration을 오버랩 확장
+          const sequenceDuration = isLastCut
+            ? cutDuration
+            : Math.min(
+                cutDuration + transitionFrames,
+                durationInFrames - startFrame
+              );
+
           const videoSrc = cut.fileName
             ? staticFile(`outputs/${folderName}/${cut.fileName}`)
             : staticFile(`outputs/${folderName}/cut${cut.cutIndex}.mp4`);
@@ -262,46 +354,21 @@ export const DynamicVideo: React.FC<DynamicVideoProps> = ({
 
           return (
             <Sequence
-              key={`cut_${cut.cutIndex}`}
+              key={`cut_${cut.cutIndex}_${idx}`}
               from={startFrame}
-              durationInFrames={cutDuration}
+              durationInFrames={sequenceDuration}
+              style={{ zIndex: idx + 1 }}
             >
-              <div
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  position: "relative",
-                  background: "#000000",
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-              >
-                {cut.hasVideo ? (
-                  <Video
-                    src={videoSrc}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                    muted
-                    loop
-                  />
-                ) : (
-                  <Img
-                    src={imageSrc}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = "none";
-                    }}
-                  />
-                )}
-              </div>
+              <SmoothCutMedia
+                videoSrc={cut.hasVideo ? videoSrc : null}
+                imageSrc={imageSrc}
+                hasVideo={cut.hasVideo}
+                durationInFrames={cutDuration}
+                isFirstCut={idx === 0}
+                isLastCut={isLastCut}
+                cutIndex={cut.cutIndex}
+                transitionFrames={transitionFrames}
+              />
             </Sequence>
           );
         })
@@ -317,23 +384,44 @@ export const DynamicVideo: React.FC<DynamicVideoProps> = ({
           muted={!disableAudio}
         />
       ) : (
-        // 씬별 분할 비디오 모드
+        // 씬별 분할 비디오 모드 (크로스페이드 및 켄 번스 적용)
         sceneData.map((scene, index) => {
           const startFrame =
             index === 0 ? 0 : Math.round(sceneData[index - 1].end * 30);
           const endFrame = Math.round(scene.end * 30);
-          const duration = Math.max(1, endFrame - startFrame);
+          const cutDuration = Math.max(1, endFrame - startFrame);
+          const isLastScene = index === sceneData.length - 1;
+          const sequenceDuration = isLastScene
+            ? cutDuration
+            : Math.min(
+                cutDuration + transitionFrames,
+                durationInFrames - startFrame
+              );
+
+          const cutIndex = ((scene.scene_id - 1) % 6) + 1;
+          const videoSrc = staticFile(
+            `outputs/${folderName}/scene${scene.scene_id}.mp4`
+          );
+          const imageSrc = staticFile(
+            `outputs/${folderName}/assets/cut${cutIndex}_9_16.jpg`
+          );
 
           return (
             <Sequence
-              key={scene.scene_id}
+              key={`scene_${scene.scene_id}`}
               from={startFrame}
-              durationInFrames={duration}
+              durationInFrames={sequenceDuration}
+              style={{ zIndex: index + 1 }}
             >
-              <SceneVideo
-                folderName={folderName}
-                sceneId={scene.scene_id}
+              <SmoothCutMedia
+                videoSrc={scene.has_video ? videoSrc : null}
+                imageSrc={imageSrc}
                 hasVideo={scene.has_video || false}
+                durationInFrames={cutDuration}
+                isFirstCut={index === 0}
+                isLastCut={isLastScene}
+                cutIndex={cutIndex}
+                transitionFrames={transitionFrames}
               />
             </Sequence>
           );
