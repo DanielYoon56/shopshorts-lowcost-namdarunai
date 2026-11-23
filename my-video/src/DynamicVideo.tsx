@@ -32,6 +32,7 @@ export const dynamicVideoSchema = z.object({
         cutIndex: z.number(),
         hasVideo: z.boolean(),
         fileName: z.string().optional().nullable(),
+        imageFileName: z.string().optional().nullable(),
       })
     )
     .optional(),
@@ -377,8 +378,9 @@ export const DynamicVideo: React.FC<DynamicVideoProps> = ({
           const videoSrc = cut.fileName
             ? staticFile(`outputs/${folderName}/${cut.fileName}`)
             : staticFile(`outputs/${folderName}/cut${cut.cutIndex}.mp4`);
+          const imageFileName = cut.imageFileName || `cut${cut.cutIndex}_9_16.jpg`;
           const imageSrc = staticFile(
-            `outputs/${folderName}/assets/cut${cut.cutIndex}_9_16.jpg`
+            `outputs/${folderName}/assets/${imageFileName}`
           );
 
           return (
@@ -429,11 +431,14 @@ export const DynamicVideo: React.FC<DynamicVideoProps> = ({
               );
 
           const cutIndex = ((scene.scene_id - 1) % 6) + 1;
+          const matchingCut = cutVideos?.find((c) => c.cutIndex === cutIndex);
+          const imageFileName =
+            matchingCut?.imageFileName || `cut${cutIndex}_9_16.jpg`;
           const videoSrc = staticFile(
             `outputs/${folderName}/scene${scene.scene_id}.mp4`
           );
           const imageSrc = staticFile(
-            `outputs/${folderName}/assets/cut${cutIndex}_9_16.jpg`
+            `outputs/${folderName}/assets/${imageFileName}`
           );
 
           return (

@@ -521,15 +521,34 @@ def sync_remotion_active_project(folder_path):
             audio_file = cand
             break
 
-    # 2-1. 6개 컷 비디오 확인 (Cut 1 ~ Cut 6)
+    # 2-1. 6개 컷 비디오 및 순차 에셋 이미지 확인 (Cut 1 ~ Cut 6)
+    assets_dir = os.path.join(folder_path, "assets")
     cut_videos_info = []
+    has_cut_images = False
     for i in range(1, 7):
         p_cands = [f"cut{i}.mp4", f"0{i}_Cut{i}.mp4", f"cut_{i}.mp4", f"Cut{i}.mp4", f"cut{i}.mov", f"0{i}_Cut{i}.mov"]
         found_name = next((c for c in p_cands if os.path.exists(os.path.join(folder_path, c))), None)
+        
+        # 이미지 후보: 01_Cut1_*.jpg 우선 탐색 (중복 cut*_9_16.jpg 제거 지원)
+        found_img = None
+        if os.path.exists(assets_dir):
+            import glob
+            seq_matches = glob.glob(os.path.join(assets_dir, f"0{i}_Cut{i}*.jpg")) + glob.glob(os.path.join(assets_dir, f"0{i}_Cut{i}*.png"))
+            if seq_matches:
+                found_img = os.path.basename(seq_matches[0])
+            else:
+                for img_c in [f"cut{i}_9_16.jpg", f"cut{i}.jpg", f"cut{i}_9_16.png", f"cut{i}.png"]:
+                    if os.path.exists(os.path.join(assets_dir, img_c)):
+                        found_img = img_c
+                        break
+        if found_img:
+            has_cut_images = True
+
         cut_videos_info.append({
             "cutIndex": i,
             "hasVideo": bool(found_name),
-            "fileName": found_name
+            "fileName": found_name,
+            "imageFileName": found_img
         })
 
     # 3. my-video/src/active_props.json 갱신
@@ -539,10 +558,6 @@ def sync_remotion_active_project(folder_path):
         "durationInFrames": duration_in_frames,
         "sceneData": scenes
     }
-    has_cut_images = any(
-        os.path.exists(os.path.join(folder_path, "assets", f"cut{i}_9_16.jpg"))
-        for i in range(1, 7)
-    )
     if any(c["hasVideo"] for c in cut_videos_info) or has_cut_images:
         active_props["cutVideos"] = cut_videos_info
     src_props_path = os.path.join(MY_VIDEO_DIR, "src", "active_props.json")
@@ -552,34 +567,44 @@ def sync_remotion_active_project(folder_path):
     except Exception:
         pass
 
-    # 4. my-video/public/outputs 디렉토리 정션(Junction) 보장
-    # Windows NTFS Junction을 사용하여 outputs 전체를 my-video/public/outputs에 0바이트 실시간 링크로 연결합니다.
-    # 따라서 1GB 이상의 미디어 파일들을 중복 복사할 필요가 없으며(용량 0byte 차지),
-    # outputs/의 모든 변경사항이 Remotion Studio에 즉시 0초 딜레이로 실시간 반영됩니다.
+    # 4. my-video/public/outputs 활성 프로젝트 전용 슬림 동기화 (용량 폭증 방지)
+    # Remotion CLI 번들러가 Windows에서 정션/심볼릭 링크 복사 시 EPERM 권한 오류를 발생시키므로,
+    # my-video/public/outputs 에는 [현재 활성화된 1개 프로젝트]만 보관하고, 이전 프로젝트들은 자동 정리하여
+    # 디스크 용량이 1GB 이상 비대해지는 현상을 원천 방지합니다.
     public_outputs_root = os.path.join(MY_VIDEO_DIR, "public", "outputs")
-    abs_outputs = os.path.abspath(OUTPUTS_DIR)
+    os.makedirs(public_outputs_root, exist_ok=True)
     
-    is_linked = False
-    if os.path.exists(public_outputs_root):
-        if os.path.islink(public_outputs_root):
-            is_linked = True
-        else:
+    # 이전 비활성 프로젝트 폴더 정리 (현재 작업 프로젝트만 유지하여 용량 0에 수렴)
+    for item in os.listdir(public_outputs_root):
+        if item != folder_name and item != ".gitkeep":
+            item_path = os.path.join(public_outputs_root, item)
             try:
-                import stat
-                if bool(os.stat(public_outputs_root, follow_symlinks=False).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
-                    is_linked = True
+                if os.path.isdir(item_path):
+                    shutil.rmtree(item_path, ignore_errors=True)
+                else:
+                    os.remove(item_path)
             except Exception:
                 pass
-    
-    if not is_linked:
-        try:
-            if sys.platform == "win32":
-                import subprocess
-                subprocess.run(["cmd", "/c", "mklink", "/J", public_outputs_root, abs_outputs], capture_output=True)
-            else:
-                os.symlink(abs_outputs, public_outputs_root)
-        except Exception:
-            pass
+
+    # 현재 활성 프로젝트 에셋 미러링 (현재 작업에 필요한 파일만 가볍게 동기화)
+    public_target_dir = os.path.join(public_outputs_root, folder_name)
+    os.makedirs(public_target_dir, exist_ok=True)
+    for root, dirs, files in os.walk(folder_path):
+        rel = os.path.relpath(root, folder_path)
+        if rel.startswith("remotion_") or "node_modules" in rel or rel.startswith("capcut"):
+            continue
+        dest_dir = os.path.join(public_target_dir, rel) if rel != "." else public_target_dir
+        os.makedirs(dest_dir, exist_ok=True)
+        for f in files:
+            if f.endswith(".zip") or f.endswith(".tmp") or "transcode_temp" in f or f == "output.mp4":
+                continue
+            s_f = os.path.join(root, f)
+            d_f = os.path.join(dest_dir, f)
+            if not os.path.exists(d_f) or os.path.getmtime(s_f) > os.path.getmtime(d_f):
+                try:
+                    shutil.copy2(s_f, d_f)
+                except Exception:
+                    pass
 
 # ------------------------------------------------------------------
 # 사이드바: 프로젝트 탐색 & 환경 설정 상태
@@ -1846,13 +1871,18 @@ with tab_publish:
                     thumb_cands.append((f"✨ 직접 등록한 맞춤 썸네일 ({os.path.basename(p)})", p))
                     break
 
-            # 2순위: 6컷 AI 생성 이미지 (assets/cut1~6_9_16.jpg)
+            # 2순위: 6컷 AI 생성 이미지 (assets/01_Cut1 ~ 06_Cut6 또는 cut1~6_9_16.jpg)
             assets_dir = os.path.join(current_project_path, "assets")
             if os.path.exists(assets_dir):
                 for i in range(1, 7):
-                    p = os.path.join(assets_dir, f"cut{i}_9_16.jpg")
-                    if os.path.exists(p):
-                        thumb_cands.append((f"컷 {i} 이미지 (cut{i}_9_16.jpg)", p))
+                    seq_m = glob.glob(os.path.join(assets_dir, f"0{i}_Cut{i}*.jpg"))
+                    if seq_m:
+                        p = seq_m[0]
+                        thumb_cands.append((f"컷 {i} 이미지 ({os.path.basename(p)})", p))
+                    else:
+                        p = os.path.join(assets_dir, f"cut{i}_9_16.jpg")
+                        if os.path.exists(p):
+                            thumb_cands.append((f"컷 {i} 이미지 (cut{i}_9_16.jpg)", p))
 
             # 3순위: 기타 썸네일 관련 이미지
             for p in glob.glob(os.path.join(current_project_path, "*섬네일*.png")) + glob.glob(os.path.join(current_project_path, "*섬네일*.jpg")):

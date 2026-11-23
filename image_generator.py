@@ -234,10 +234,9 @@ def get_product_name_from_plan(folder_path):
 
 def sync_sequential_images(folder_path):
     """
-    프로젝트 내 생성된 6컷 이미지를 압축 없이 순차 파일명(01_Cut1_Hook.jpg ~ 06_Cut6_CTA.jpg)으로
-    단일 에셋 폴더(assets/)에 배치/동기화합니다. (중복 방지: images/ 폴더 중복 복사 제거)
+    프로젝트 내 생성된 6컷 이미지를 순차 파일명(01_Cut1_Hook.jpg ~ 06_Cut6_CTA.jpg) 단일 표준으로 정리합니다.
+    중복 파일(cut*_9_16.jpg 및 custom_thumbnail.jpg)은 자동 정리하여 단일화합니다.
     """
-    import shutil
     assets_dir = os.path.join(folder_path, "assets")
     os.makedirs(assets_dir, exist_ok=True)
 
@@ -252,11 +251,32 @@ def sync_sequential_images(folder_path):
     synced = []
     for src_name, dst_name in cut_map:
         sp = os.path.join(assets_dir, src_name)
+        dp = os.path.join(assets_dir, dst_name)
         if os.path.exists(sp):
-            dp = os.path.join(assets_dir, dst_name)
-            if not os.path.exists(dp) or os.path.getmtime(sp) > os.path.getmtime(dp):
-                shutil.copyfile(sp, dp)
+            if os.path.exists(dp):
+                try:
+                    os.remove(sp)  # 중복 복사본 제거
+                except Exception:
+                    pass
+            else:
+                try:
+                    os.replace(sp, dp)  # 순차 표준 파일명으로 변경
+                except Exception:
+                    pass
+        if os.path.exists(dp):
             synced.append(dp)
+
+    # assets/ 하부의 불필요한 썸네일 복제본 자동 정리
+    for redundant_f in [
+        os.path.join(assets_dir, "custom_thumbnail.jpg"),
+        os.path.join(assets_dir, "custom_thumbnail.png"),
+    ]:
+        if os.path.exists(redundant_f):
+            try:
+                os.remove(redundant_f)
+            except Exception:
+                pass
+
     return synced
 
 def batch_generate_images(folder_path, engine="gemini", mode="1x3_sheets", custom_prompts=None, progress_callback=None):
@@ -365,7 +385,9 @@ def batch_generate_images(folder_path, engine="gemini", mode="1x3_sheets", custo
             if progress_callback:
                 progress_callback(cut_num, 6, f"컷 {cut_num}/6 이미지 생성 중...")
                 
-            cut_filename = f"cut{cut_num}_9_16.jpg"
+            cut_roles = ["Hook", "Before", "Hero", "Action", "Proof", "CTA"]
+            role_label = cut_roles[idx] if idx < len(cut_roles) else f"Scene{cut_num}"
+            cut_filename = f"0{cut_num}_Cut{cut_num}_{role_label}.jpg"
             out_cut_path = os.path.join(assets_dir, cut_filename)
             
             clean_prompt = f"Vertical 9:16 mobile aspect ratio commercial product shot, {prompt_text}, commercial lighting, sharp focus, 8k, professional"

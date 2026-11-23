@@ -99,7 +99,9 @@ def process_single_sheet(sheet_path, assets_dir, prefix, start_idx=1):
             panel_9_16 = raw_panel.crop((left, 0, left + new_w, ph))
 
         final_9_16 = panel_9_16.resize((TARGET_WIDTH, TARGET_HEIGHT), Image.Resampling.LANCZOS)
-        out_filename = f"{prefix}{current_cut_idx}_9_16.jpg"
+        cut_roles = ["Hook", "Before", "Hero", "Action", "Proof", "CTA"]
+        role = cut_roles[current_cut_idx - 1] if current_cut_idx <= len(cut_roles) else f"Scene{current_cut_idx}"
+        out_filename = f"0{current_cut_idx}_Cut{current_cut_idx}_{role}.jpg"
         out_path = os.path.join(assets_dir, out_filename)
         final_9_16.save(out_path, quality=95)
         print(f"  [+] 저장 완료: {out_filename} (1080x1920 9:16)")
@@ -144,23 +146,22 @@ def crop_asset_sheet(folder_path, is_faction=False):
         except Exception as e:
             print(f"  [!] 시트 삭제 실패: {e}")
 
-    # 순차적 네이밍 에셋을 assets/ 하부 폴더에 동기화 (images/ 중복 복사 방지)
-    import shutil
-    labels = [
-        (f"{prefix}1_9_16.jpg", "01_Cut1_Hook.jpg"),
-        (f"{prefix}2_9_16.jpg", "02_Cut2_Before.jpg"),
-        (f"{prefix}3_9_16.jpg", "03_Cut3_Hero.jpg"),
-        (f"{prefix}4_9_16.jpg", "04_Cut4_Action.jpg"),
-        (f"{prefix}5_9_16.jpg", "05_Cut5_Proof.jpg"),
-        (f"{prefix}6_9_16.jpg", "06_Cut6_CTA.jpg")
-    ]
-    for src_name, dst_name in labels:
-        sp = os.path.join(assets_dir, src_name)
-        if os.path.exists(sp):
-            dp = os.path.join(assets_dir, dst_name)
-            if not os.path.exists(dp) or os.path.getmtime(sp) > os.path.getmtime(dp):
-                shutil.copyfile(sp, dp)
-            print(f"  [+] 순차 에셋 생성: {dst_name}")
+    # 이전 중복 파일(cut*_9_16.jpg 및 custom_thumbnail.jpg) 자동 정리
+    for i in range(1, 10):
+        for pfx in [prefix, "cut", "scene"]:
+            old_cut = os.path.join(assets_dir, f"{pfx}{i}_9_16.jpg")
+            if os.path.exists(old_cut):
+                try:
+                    os.remove(old_cut)
+                except Exception:
+                    pass
+
+    redundant_thumb = os.path.join(assets_dir, "custom_thumbnail.jpg")
+    if os.path.exists(redundant_thumb):
+        try:
+            os.remove(redundant_thumb)
+        except Exception:
+            pass
 
     return True
 

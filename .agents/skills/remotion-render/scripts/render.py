@@ -170,17 +170,21 @@ def main():
                         if os.path.exists(temp_p):
                             os.remove(temp_p)
                 break
+        img_name = None
+        for img_cand in [f"0{i}_Cut{i}*.jpg", f"0{i}_Cut{i}*.png", f"cut{i}_9_16.jpg", f"cut{i}.jpg"]:
+            matches = glob.glob(os.path.join(folder_path, "assets", img_cand))
+            if matches:
+                img_name = os.path.basename(matches[0])
+                break
         cut_videos_info.append({
             "cutIndex": i,
             "hasVideo": bool(found_name),
-            "fileName": found_name
+            "fileName": found_name,
+            "imageFileName": img_name
         })
 
     has_cut_video_clips = any(c["hasVideo"] for c in cut_videos_info)
-    has_cut_images = any(
-        os.path.exists(os.path.join(folder_path, "assets", f"cut{i}_9_16.jpg"))
-        for i in range(1, 7)
-    )
+    has_cut_images = any(bool(c.get("imageFileName")) for c in cut_videos_info)
 
     # 1. 컷 비디오 클립이 있는 경우 우선 적용
     has_cut_sequence = has_cut_video_clips
@@ -409,9 +413,22 @@ def main():
     except Exception:
         pass
 
-    # 5-1. Windows Symlink 회피 및 Remotion 서빙을 위해 활성 프로젝트 에셋을 my-video/public/outputs/<folder_name>으로 동기화
+    # 5-1. Windows Symlink 회피 및 Remotion 서빙을 위해 활성 프로젝트 에셋만 my-video/public/outputs/<folder_name>으로 슬림 동기화
     print("PROGRESS:0.06|Remotion 에셋 동기화 중...", flush=True)
-    public_target_dir = os.path.join(REMOTION_DIR, "public", "outputs", folder_name)
+    public_outputs_root = os.path.join(REMOTION_DIR, "public", "outputs")
+    os.makedirs(public_outputs_root, exist_ok=True)
+    for item in os.listdir(public_outputs_root):
+        if item != folder_name and item != ".gitkeep":
+            item_path = os.path.join(public_outputs_root, item)
+            try:
+                if os.path.isdir(item_path):
+                    shutil.rmtree(item_path, ignore_errors=True)
+                else:
+                    os.remove(item_path)
+            except Exception:
+                pass
+
+    public_target_dir = os.path.join(public_outputs_root, folder_name)
     os.makedirs(public_target_dir, exist_ok=True)
     for root, dirs, files in os.walk(folder_path):
         rel = os.path.relpath(root, folder_path)

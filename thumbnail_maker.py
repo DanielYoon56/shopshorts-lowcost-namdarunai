@@ -356,21 +356,21 @@ def generate_shorts_thumbnail(
         cur_y += line_h + 30
 
     # 5. 최종 이미지 저장 (YouTube 2MB 규격 완벽 호환 단일 고화질 JPEG 저장)
-    # 중복 저장 방지: 용량이 비대해지는 .png 중복 저장을 제거하고 '섬네일.jpg' 및 'assets/custom_thumbnail.jpg'로 통일
+    # 중복 저장 방지: 최상위 '섬네일.jpg' 단일 파일로 관리하며 assets/ 내 중복 파일 및 .png 파일 자동 제거
     final_rgb = bg.convert("RGB")
     out_root = os.path.join(project_folder, "섬네일.jpg")
     final_rgb.save(out_root, "JPEG", quality=92, optimize=True)
 
+    # 이전 중복 생성된 불필요한 .png 및 assets/custom_thumbnail.* 파일 자동 정리
     assets_dir = os.path.join(project_folder, "assets")
-    os.makedirs(assets_dir, exist_ok=True)
-    out_assets_jpg = os.path.join(assets_dir, "custom_thumbnail.jpg")
-    final_rgb.save(out_assets_jpg, "JPEG", quality=92, optimize=True)
-
-    # 이전 중복 생성된 불필요한 .png 파일 자동 정리
-    for redundant_png in [os.path.join(project_folder, "섬네일.png"), os.path.join(assets_dir, "custom_thumbnail.png")]:
-        if os.path.exists(redundant_png):
+    for redundant_file in [
+        os.path.join(project_folder, "섬네일.png"),
+        os.path.join(assets_dir, "custom_thumbnail.png"),
+        os.path.join(assets_dir, "custom_thumbnail.jpg")
+    ]:
+        if os.path.exists(redundant_file):
             try:
-                os.remove(redundant_png)
+                os.remove(redundant_file)
             except Exception:
                 pass
 

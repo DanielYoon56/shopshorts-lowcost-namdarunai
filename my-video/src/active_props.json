@@ -268,32 +268,38 @@
     {
       "cutIndex": 1,
       "hasVideo": false,
-      "fileName": null
+      "fileName": null,
+      "imageFileName": "01_Cut1_Hook.jpg"
     },
     {
       "cutIndex": 2,
       "hasVideo": false,
-      "fileName": null
+      "fileName": null,
+      "imageFileName": "02_Cut2_Before.jpg"
     },
     {
       "cutIndex": 3,
       "hasVideo": false,
-      "fileName": null
+      "fileName": null,
+      "imageFileName": "03_Cut3_Hero.jpg"
     },
     {
       "cutIndex": 4,
       "hasVideo": false,
-      "fileName": null
+      "fileName": null,
+      "imageFileName": "04_Cut4_Action.jpg"
     },
     {
       "cutIndex": 5,
       "hasVideo": false,
-      "fileName": null
+      "fileName": null,
+      "imageFileName": "05_Cut5_Proof.jpg"
     },
     {
       "cutIndex": 6,
       "hasVideo": false,
-      "fileName": null
+      "fileName": null,
+      "imageFileName": "06_Cut6_CTA.jpg"
     }
   ]
 }
