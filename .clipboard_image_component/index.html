@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { margin: 0; font-family: "Google Sans", "Segoe UI", sans-serif; }
+    .wrap { display: flex; flex-direction: column; gap: 6px; }
+    button {
+      height: 40px;
+      border: 0;
+      border-radius: 8px;
+      background: #3498db;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #2980b9; }
+    #status { min-height: 18px; color: #5f6368; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <button id="pasteButton" type="button">클립보드에서 붙여넣기</button>
+    <div id="status"></div>
+  </div>
+  <script src="./streamlit-component-lib.js"></script>
+  <script>
+    Streamlit.setComponentReady();
+    Streamlit.setFrameHeight(72);
+
+    const statusEl = document.getElementById("status");
+    const button = document.getElementById("pasteButton");
+
+    function sendImage(blob) {
+      if (!blob) {
+        statusEl.textContent = "클립보드에 이미지가 없습니다.";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function () {
+        Streamlit.setComponentValue({
+          data_url: reader.result,
+          name: "clipboard-image"
+        });
+        statusEl.textContent = "이미지를 등록했습니다.";
+      };
+      reader.onerror = function () {
+        statusEl.textContent = "이미지를 읽지 못했습니다.";
+      };
+      reader.readAsDataURL(blob);
+    }
+
+    async function readClipboard() {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.read) {
+          statusEl.textContent = "브라우저에서 클립보드 읽기를 지원하지 않습니다.";
+          return;
+        }
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imageType = item.types.find(function (type) {
+            return type.indexOf("image/") === 0;
+          });
+          if (imageType) {
+            sendImage(await item.getType(imageType));
+            return;
+          }
+        }
+        statusEl.textContent = "클립보드에 이미지가 없습니다.";
+      } catch (error) {
+        statusEl.textContent = "클립보드 권한이 필요합니다. 다시 클릭하거나 Ctrl+V를 누르세요.";
+      }
+    }
+
+    button.addEventListener("click", readClipboard);
+    document.addEventListener("paste", function (event) {
+      const items = event.clipboardData ? event.clipboardData.items : [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf("image/") === 0) {
+          event.preventDefault();
+          sendImage(items[i].getAsFile());
+          return;
+        }
+      }
+      statusEl.textContent = "클립보드에 이미지가 없습니다.";
+    });
+  </script>
+</body>
+</html>
