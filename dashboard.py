@@ -1439,9 +1439,9 @@ with tab_images:
             st.error(f"이미지 생성 중 오류 발생: {e}")
 
     st.markdown("---")
-    st.markdown("#### 🖼️ 생성된 9:16 쇼츠 컷 에셋 갤러리 (`assets/` 및 `images/` 순차 저장)")
+    st.markdown("#### 🖼️ 생성된 9:16 쇼츠 컷 에셋 갤러리 (`assets/` 폴더에 순차 저장)")
     
-    # 순차 에셋 동기화 실행
+    # 순차 에셋 동기화 실행 (단일 assets 폴더 관리)
     sync_sequential_images(current_project_path)
 
     # 순차 컷 파일 우선 탐색 (01_Cut1 ~ 06_Cut6 또는 cut*_9_16)
@@ -1452,19 +1452,15 @@ with tab_images:
         cut_images = sorted(glob.glob(os.path.join(current_project_path, "assets", "*.jpg")) + glob.glob(os.path.join(current_project_path, "assets", "*.png")))
         
     if cut_images:
-        st.success(f"총 {len(cut_images)}개 9:16 에셋 준비 완료 (압축 없이 `assets/` 및 `images/` 하부 폴더에 순차 저장됨)")
+        st.success(f"총 {len(cut_images)}개 9:16 에셋 준비 완료 (`assets/` 폴더에 순차 저장됨)")
         
         # 순차 일괄 다운로드 및 폴더 열기 액션 바
-        col_act1, col_act2, col_act3 = st.columns([1, 1, 1.6])
+        col_act1, col_act2 = st.columns([1, 2])
         with col_act1:
             if st.button("📂 하부 assets 폴더 열기", use_container_width=True, disabled=not hasattr(os, "startfile")):
                 a_dir = os.path.join(current_project_path, "assets")
                 os.startfile(a_dir if os.path.exists(a_dir) else current_project_path)
         with col_act2:
-            if st.button("📁 하부 images 폴더 열기", use_container_width=True, disabled=not hasattr(os, "startfile")):
-                i_dir = os.path.join(current_project_path, "images")
-                os.startfile(i_dir if os.path.exists(i_dir) else current_project_path)
-        with col_act3:
             import base64
             seq_b64 = []
             for cp in cut_images[:6]:

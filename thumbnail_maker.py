@@ -102,55 +102,108 @@ def _crop_and_resize_9_16(image: Image.Image, target_w=1080, target_h=1920) -> I
     return image.resize((target_w, target_h), Image.Resampling.LANCZOS)
 
 
+def is_prompt_or_direction_line(line: str) -> bool:
+    """프롬프트, 연출 지시문, 비주얼 메모 등 썸네일 카피가 아닌 지시어 라인 필터링"""
+    if not line:
+        return True
+    t = line.strip()
+
+    # 1. 괄호로 전체가 감싸진 연출 지시문: (조약돌 3종 실물 팩샷 중앙 배치), [메인 컷], <프롬프트> 등
+    if re.match(r'^[\(\[\{<].*?[\)\]\}>]$', t):
+        return True
+
+    # 2. 이미지 생성/촬영/연출 관련 지시 키워드 필터링
+    direction_keywords = [
+        "팩샷", "중앙배치", "중앙 배치", "연출", "지시문", "프롬프트",
+        "비주얼", "카메라", "촬영", "누끼", "구도", "앵글", "배경",
+        "클로즈업", "풀샷", "바스트샷", "실물 팩샷", "제품 팩샷", "이미지 생성",
+        "실물 배치", "3종 실물", "컷1", "컷2", "컷3", "컷4", "컷5", "컷6",
+        "cut1", "cut2", "cut3", "cut4", "cut5", "cut6", "hook", "hero"
+    ]
+    for kw in direction_keywords:
+        if kw in t.lower() or kw in t:
+            return True
+    return False
+
+
 def clean_thumbnail_line(line: str) -> str:
     """
-    썸네일에 불필요한 메타 라벨 및 마크다운 기호 완전 제거:
-    예: '- **메인 카피:** 핫팩 버리고 갈아탄 이유' -> '핫팩 버리고 갈아탄 이유'
-    예: '- **서브 카피:** 켜자마자 양면 발열 (10,000mAh)' -> '켜자마자 양면 발열 (10,000mAh)'
-    예: '1. 헤드라인: 3초만에 시원해지는 비밀' -> '3초만에 시원해지는 비밀'
+    썸네일 카피 정제:
+    - '1회용', '3초만에' 등 유의미한 첫 단어 숫자는 100% 보존
+    - 불필요한 연출 지시문/프롬프트 배제
+    - 마크다운 불릿(-, *, •) 및 리스트 번호(1., 2), [1] 등)만 안전 제거
+    - '메인 카피:', '서브 카피:' 등 레이블 접두사 및 따옴표 완전 제거
     """
     if not line:
         return ""
     text = line.strip()
 
-    # 1. 마크다운 리스트 불릿 및 번호 제거 (-, *, •, 1., 2) 등)
-    text = re.sub(r'^[\s\-\*•\d\.\)\(\]]+', '', text).strip()
+    # 0. 연출 지시문/프롬프트 라인 완전 제외
+    if is_prompt_or_direction_line(text):
+        return ""
 
-    # 2. 볼드 마크다운 분리 (**메인 카피:** -> 메인 카피:)
+    # 1. 양쪽 감싼 따옴표 선제거 ("1회용 핫팩..." -> 1회용 핫팩...)
+    text = text.strip(' "\'“”‘’')
+
+    # 2. 마크다운 리스트 불릿 기호 제거 (-, *, • 등)
+    text = re.sub(r'^[\s\-\*•]+\s*', '', text)
+
+    # 3. 리스트 순번 번호 제거 (1., 2), 1:, [1] 등 뒤에 구분 기호가 있는 번호만 안전하게 제거)
+    # ※ 주의: '1회용', '3초만에' 등 뒤에 한글이나 일반 문자가 바로 오는 경우 절대 제거하지 않음!
+    text = re.sub(r'^(?:(?:\d+|[A-Za-z])[\.\)\:\-–]|\[\d+\])\s+', '', text)
+
+    # 4. 볼드/이탤릭 마크다운 기호 제거 (**카피** -> 카피)
     text = re.sub(r'\*\*', '', text)
     text = re.sub(r'__', '', text)
 
-    # 3. 불필요한 레이블 접두사 제거 (메인카피, 서브카피, 헤드라인, 옵션 등)
+    # 5. 불필요한 레이블 접두사 제거 (메인카피, 서브카피, 헤드라인, 옵션 등)
     prefix_pattern = r'^(?:메인\s*카피|서브\s*카피|메인|서브|헤드라인|타이틀|후킹\s*카피|썸네일\s*카피|추천\s*카피|옵션\s*[A-Za-z0-9]+)\s*[:\-–\=]\s*'
     text = re.sub(prefix_pattern, '', text, flags=re.IGNORECASE).strip()
 
-    # 괄호형 라벨 제거: [메인], (메인카피) 등
-    text = re.sub(r'^\[(?:메인|서브|카피|헤드라인)[^\]]*\]\s*', '', text)
-    text = re.sub(r'^\((?:메인|서브|카피|헤드라인)[^\)]*\)\s*', '', text)
-
-    # 4. 앞뒤 잔여 특수문자 및 따옴표 제거
-    text = text.strip(' "\'#`*:-\t')
+    # 6. 잔여 앞뒤 특수문자 및 따옴표 정제
+    text = text.strip(' "\'“”‘’#`*:-\t')
     return text
 
 
 def extract_thumbnail_copy(project_folder: str) -> str:
-    """publish_kit.md 또는 script.md에서 썸네일 카피 텍스트 추출 (메타 라벨 자동 정제)"""
+    """publish_kit.md 또는 script.md에서 썸네일 카피 텍스트 추출 (메타 라벨 및 연출 지시문 자동 배제)"""
     pub_path = os.path.join(project_folder, "publish_kit.md")
+    lines = []
     if os.path.exists(pub_path):
         try:
             with open(pub_path, "r", encoding="utf-8") as f:
                 content = f.read()
             m = re.search(r'#{1,4}\s*.*?(?:썸네일|카피|thumbnail).*?\n(.*?)(?=#{1,4}|\Z)', content, re.DOTALL | re.IGNORECASE)
             if m:
-                raw_lines = [clean_thumbnail_line(l) for l in m.group(1).splitlines()]
-                lines = [l for l in raw_lines if l]
-                if lines:
-                    return "\n".join(lines[:2])
+                for l in m.group(1).splitlines():
+                    cleaned = clean_thumbnail_line(l)
+                    if cleaned and not is_prompt_or_direction_line(cleaned):
+                        lines.append(cleaned)
+
+            if len(lines) >= 2:
+                return "\n".join(lines[:2])
+            elif len(lines) == 1:
+                # 썸네일 카피가 1줄뿐이면 제목 옵션에서 서브 카피 후보 추출
+                m_t = re.search(r'#{1,4}\s*.*?(?:제목|title).*?\n(.*?)(?=#{1,4}|\Z)', content, re.DOTALL | re.IGNORECASE)
+                if m_t:
+                    for l in m_t.group(1).splitlines():
+                        c_t = clean_thumbnail_line(l)
+                        if c_t and c_t != lines[0] and not is_prompt_or_direction_line(c_t):
+                            sub_parts = re.split(r'[!?,~–—|]', c_t)
+                            for sp in sub_parts:
+                                sp_clean = sp.strip()
+                                if 4 <= len(sp_clean) <= 24 and sp_clean != lines[0]:
+                                    lines.append(sp_clean)
+                                    break
+                        if len(lines) >= 2:
+                            break
+                return "\n".join(lines[:2])
+
             # 제목 옵션에서 첫 번째 추출
             m_t = re.search(r'#{1,4}\s*.*?(?:제목|title).*?\n(.*?)(?=#{1,4}|\Z)', content, re.DOTALL | re.IGNORECASE)
             if m_t:
                 raw_lines = [clean_thumbnail_line(l) for l in m_t.group(1).splitlines()]
-                lines = [l for l in raw_lines if l]
+                lines = [l for l in raw_lines if l and not is_prompt_or_direction_line(l)]
                 if lines:
                     return lines[0]
         except Exception as e:
@@ -302,22 +355,26 @@ def generate_shorts_thumbnail(
         )
         cur_y += line_h + 30
 
-    # 5. 최종 이미지 저장 (YouTube 2MB 규격 완벽 호환 고화질 JPEG 및 PNG 동시 저장)
+    # 5. 최종 이미지 저장 (YouTube 2MB 규격 완벽 호환 단일 고화질 JPEG 저장)
+    # 중복 저장 방지: 용량이 비대해지는 .png 중복 저장을 제거하고 '섬네일.jpg' 및 'assets/custom_thumbnail.jpg'로 통일
     final_rgb = bg.convert("RGB")
     out_root = os.path.join(project_folder, "섬네일.jpg")
     final_rgb.save(out_root, "JPEG", quality=92, optimize=True)
-
-    out_png = os.path.join(project_folder, "섬네일.png")
-    final_rgb.save(out_png, "PNG", optimize=True)
 
     assets_dir = os.path.join(project_folder, "assets")
     os.makedirs(assets_dir, exist_ok=True)
     out_assets_jpg = os.path.join(assets_dir, "custom_thumbnail.jpg")
     final_rgb.save(out_assets_jpg, "JPEG", quality=92, optimize=True)
-    out_assets_png = os.path.join(assets_dir, "custom_thumbnail.png")
-    final_rgb.save(out_assets_png, "PNG", optimize=True)
 
-    print(f"[+] 썸네일 자동 생성 완료: {out_root} ({os.path.getsize(out_root):,} bytes)")
+    # 이전 중복 생성된 불필요한 .png 파일 자동 정리
+    for redundant_png in [os.path.join(project_folder, "섬네일.png"), os.path.join(assets_dir, "custom_thumbnail.png")]:
+        if os.path.exists(redundant_png):
+            try:
+                os.remove(redundant_png)
+            except Exception:
+                pass
+
+    print(f"[+] 썸네일 단일 생성 완료: {out_root} ({os.path.getsize(out_root):,} bytes)")
     return out_root
 
 

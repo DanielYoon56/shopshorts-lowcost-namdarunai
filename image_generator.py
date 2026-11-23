@@ -235,13 +235,11 @@ def get_product_name_from_plan(folder_path):
 def sync_sequential_images(folder_path):
     """
     프로젝트 내 생성된 6컷 이미지를 압축 없이 순차 파일명(01_Cut1_Hook.jpg ~ 06_Cut6_CTA.jpg)으로
-    하부 에셋 및 이미지 폴더(assets/, images/)에 배치/동기화합니다.
+    단일 에셋 폴더(assets/)에 배치/동기화합니다. (중복 방지: images/ 폴더 중복 복사 제거)
     """
     import shutil
     assets_dir = os.path.join(folder_path, "assets")
-    images_dir = os.path.join(folder_path, "images")
     os.makedirs(assets_dir, exist_ok=True)
-    os.makedirs(images_dir, exist_ok=True)
 
     cut_map = [
         ("cut1_9_16.jpg", "01_Cut1_Hook.jpg"),
@@ -255,11 +253,10 @@ def sync_sequential_images(folder_path):
     for src_name, dst_name in cut_map:
         sp = os.path.join(assets_dir, src_name)
         if os.path.exists(sp):
-            for target_dir in (assets_dir, images_dir):
-                dp = os.path.join(target_dir, dst_name)
-                if not os.path.exists(dp) or os.path.getmtime(sp) > os.path.getmtime(dp):
-                    shutil.copyfile(sp, dp)
-            synced.append(os.path.join(assets_dir, dst_name))
+            dp = os.path.join(assets_dir, dst_name)
+            if not os.path.exists(dp) or os.path.getmtime(sp) > os.path.getmtime(dp):
+                shutil.copyfile(sp, dp)
+            synced.append(dp)
     return synced
 
 def batch_generate_images(folder_path, engine="gemini", mode="1x3_sheets", custom_prompts=None, progress_callback=None):
