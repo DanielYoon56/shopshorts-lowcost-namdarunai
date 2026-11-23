@@ -370,13 +370,10 @@ def capcut_input_files(folder_path):
     )
     srt = os.path.join(folder_path, "subtitles.srt")
 
-    # 순차 이미지 목록
+    # 순차 이미지 목록 (assets 폴더 단일 기준)
     assets_dir = os.path.join(folder_path, "assets")
-    images_dir = os.path.join(folder_path, "images")
     sync_sequential_images(folder_path)
-    seq_images = sorted(glob.glob(os.path.join(images_dir, "0[1-6]_Cut*.jpg")))
-    if not seq_images:
-        seq_images = sorted(glob.glob(os.path.join(assets_dir, "0[1-6]_Cut*.jpg")))
+    seq_images = sorted(glob.glob(os.path.join(assets_dir, "0[1-6]_Cut*.jpg")))
     if not seq_images:
         seq_images = sorted(glob.glob(os.path.join(assets_dir, "cut*_9_16.jpg")))
 
@@ -486,7 +483,6 @@ def check_project_status(folder_path):
     has_images = bool(
         glob.glob(os.path.join(folder_path, "assets", "cut*.jpg"))
         or glob.glob(os.path.join(folder_path, "assets", "0[1-6]_Cut*.jpg"))
-        or glob.glob(os.path.join(folder_path, "images", "0[1-6]_Cut*.jpg"))
         or os.path.exists(os.path.join(folder_path, "asset_sheet_1.jpg"))
     )
     has_video = os.path.exists(os.path.join(folder_path, "output.mp4"))

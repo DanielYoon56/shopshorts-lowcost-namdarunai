@@ -144,10 +144,8 @@ def crop_asset_sheet(folder_path, is_faction=False):
         except Exception as e:
             print(f"  [!] 시트 삭제 실패: {e}")
 
-    # 순차적 네이밍 에셋(01_Cut1 ~ 06_Cut6)을 assets/ 및 images/ 하부 폴더에 동시 동기화
+    # 순차적 네이밍 에셋(01_Cut1 ~ 06_Cut6)을 assets/ 하부 폴더에 동기화 (images/ 중복 복사 방지)
     import shutil
-    images_dir = os.path.join(folder_path, "images")
-    os.makedirs(images_dir, exist_ok=True)
     cut_labels = [
         ("cut1_9_16.jpg", "01_Cut1_Hook.jpg"),
         ("cut2_9_16.jpg", "02_Cut2_Before.jpg"),
@@ -159,10 +157,10 @@ def crop_asset_sheet(folder_path, is_faction=False):
     for src_name, dst_name in cut_labels:
         sp = os.path.join(assets_dir, src_name)
         if os.path.exists(sp):
-            for t_dir in (assets_dir, images_dir):
-                dp = os.path.join(t_dir, dst_name)
+            dp = os.path.join(assets_dir, dst_name)
+            if not os.path.exists(dp) or os.path.getmtime(sp) > os.path.getmtime(dp):
                 shutil.copyfile(sp, dp)
-            print(f"  [+] 순차 에셋 동기화: {dst_name}")
+            print(f"  [+] 순차 에셋 생성: {dst_name}")
 
     return True
 

@@ -193,17 +193,10 @@ TTS_VOICE=ko-KR-SunHiNeural
 
 ---
 
-## 📁 산출물 세부 구성 (`outputs/YYMMDD_HHMM/`)
+## 📁 프로젝트 작업 폴더 구조 및 역할 분리 (`outputs/YYMMDD_상품명/`)
 
-| 파일명 | 용도 및 내용 |
-|---|---|
-| 📄 `plan.md` | 기획안 (`PRODUCT_TRUTH` / `STORY_TRUTH`), 타임라인, 훅 가이드 |
-| 📄 `script.md` | TTS 및 자막용 보이스오버 대본 (발음 표기 최적화) |
-| 🔊 `output_*.wav` | 1.2배속 / 1.5배속 고음질 나레이션 음성 파일 |
-| 📊 `raw_stt.json` | Whisper STT 원본 타임코드 데이터 |
-| 🎬 `scene_data.json` | 2~4단어 호흡으로 분할/교정된 최종 자막 씬 데이터 |
-| 🖼️ `asset_sheet.jpg` | 전체 씬 에셋을 한눈에 보는 콘택트 시트 (팩션 파이프라인) |
-| 📁 `assets/` | 씬별 9:16 실사 이미지 및 원본 레퍼런스 이미지 |
-| 📄 `prompts.md` | Kling / Runway / Luma용 I2V 및 T2I 영상 프롬프트 |
-| 📄 `publish_kit.md` | 썸네일 카피, 유튜브 쇼츠·릴스·틱톡용 제목/설명/해시태그 |
-| 🎥 `output.mp4` | Remotion 스킬 실행 시 최종 완성되는 9:16 쇼츠 영상 |
+| 위치 / 폴더 | 명확한 역할 | 포함 파일 및 산출물 |
+|---|---|---|
+| **📁 `assets/`** | **비디오 제작용 프로덕션 에셋**<br>(Remotion 렌더러가 직접 참조하는 9:16 최종 에셋) | - `cut1_9_16.jpg` ~ `cut6_9_16.jpg`: 6컷 9:16 배경 컷<br>- `01_Cut1_Hook.jpg` ~ `06_Cut6_CTA.jpg`: 순차 식별용 에셋<br>- `custom_thumbnail.jpg`: Remotion 컴포지션 참조용 섬네일<br>- `coupang_detail/`: 상세페이지 슬라이스 이미지<br>- `ref_cut1.png`: AI 스타일/제품 레퍼런스 컷 |
+| **📁 `images/`** | **입력 / 리서치 원천 소스**<br>(크롤링 및 사용자 제공 원본 아카이브) | - `*.mhtml`: 웹페이지 원본 저장 파일<br>- 사용자 업로드 원본 사진 및 외부 다운로드 원천 이미지 (렌더링에 직접 쓰이지 않는 아카이브) |
+| **📄 루트 폴더**<br>(`outputs/...`) | **최종 완성 결과물 & 핵심 메타데이터**<br>(업로드 및 배포용 완제품) | - `섬네일.jpg`: 업로드용 최종 완성 섬네일 (단일 고화질 JPEG, 2MB 이하)<br>- `output.mp4` / `DynamicVideo.mp4`: 최종 완성 9:16 쇼츠 비디오<br>- `output_1.2x.wav`: 최종 마스터링 나레이션 오디오<br>- `script.md` / `plan.md`: 대본 및 기획 플랜<br>- `scene_data.json` / `subtitles.srt`: Whisper 자막 싱크 데이터<br>- `publish_kit.md`: 유튜브/인스타 발행 키트 (제목, 카피, 태그) |
