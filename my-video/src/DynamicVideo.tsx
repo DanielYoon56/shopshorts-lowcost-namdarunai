@@ -237,9 +237,9 @@ const SmoothCutMedia: React.FC<{
   const outBlur = (1 - outProgress) * 6;
   const blurAmount = Math.max(inBlur, outBlur);
 
-  // 3. 켄 번스(Ken Burns) 다이내믹 카메라 모션 (확실한 줌인/줌아웃 & 슬로우 무빙)
-  // 홀수 컷: 1.04 -> 1.22 (확실하고 시원한 다이내믹 줌인)
-  // 짝수 컷: 1.22 -> 1.04 (시원한 풀샷 다이내믹 줌아웃)
+  // 3. 켄 번스(Ken Burns) 강력한 다이내믹 카메라 모션 (강한 줌인/줌아웃 & 슬로우 무빙)
+  // 홀수 컷: 1.02 -> 1.34 (강력하고 확실한 줌인, 약 32% 확대)
+  // 짝수 컷: 1.34 -> 1.02 (시원하게 빠지는 강력한 줌아웃)
   const isZoomIn = cutIndex % 2 !== 0;
   const motionProgress = Math.min(1, Math.max(0, frame / Math.max(1, sequenceDuration)));
   const smoothMotion = (1 - Math.cos(motionProgress * Math.PI)) / 2;
@@ -247,22 +247,22 @@ const SmoothCutMedia: React.FC<{
   const scale = hasVideo
     ? 1.0
     : isZoomIn
-    ? 1.04 + smoothMotion * 0.18 // 1.04 -> 1.22 (약 18% 확실한 줌인)
-    : 1.22 - smoothMotion * 0.18; // 1.22 -> 1.04 (약 18% 확실한 줌아웃)
+    ? 1.02 + smoothMotion * 0.32 // 1.02 -> 1.34 (강력한 줌인)
+    : 1.34 - smoothMotion * 0.32; // 1.34 -> 1.02 (강력한 줌아웃)
 
   const translateY = hasVideo
     ? 0
     : cutIndex % 3 === 0
-    ? -25 + smoothMotion * 50
+    ? -40 + smoothMotion * 80
     : cutIndex % 3 === 1
-    ? 25 - smoothMotion * 50
+    ? 40 - smoothMotion * 80
     : 0;
 
   const translateX = hasVideo
     ? 0
     : cutIndex % 2 === 0
-    ? -15 + smoothMotion * 30
-    : 15 - smoothMotion * 30;
+    ? -25 + smoothMotion * 50
+    : 25 - smoothMotion * 50;
 
   return (
     <div
