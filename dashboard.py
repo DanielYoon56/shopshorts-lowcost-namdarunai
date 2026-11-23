@@ -1618,7 +1618,17 @@ with tab_video:
                 log_box = st.empty()
                 success, logs = render_remotion_with_progress(current_project_path, progress_bar, status_text, extra_args=extra, log_area=log_box)
                 if success:
-                    st.success("🎉 Remotion 9:16 비디오 렌더링이 성공적으로 완료되었습니다!")
+                    # MP4 비디오 완성 후 디스크 공간 확보를 위해 images/ 원본 파일 자동 정리
+                    try:
+                        images_dir = os.path.join(current_project_path, "images")
+                        if os.path.exists(images_dir):
+                            for f in list(os.listdir(images_dir)):
+                                fp = os.path.join(images_dir, f)
+                                if os.path.isfile(fp):
+                                    os.remove(fp)
+                    except Exception:
+                        pass
+                    st.success("🎉 Remotion 9:16 비디오 렌더링이 성공적으로 완료되었습니다! (images/ 원본 정리로 디스크 공간 확보)")
                     st.balloons()
                     time.sleep(1)
                     st.rerun()
@@ -1682,6 +1692,18 @@ with tab_video:
                 with open(final_save_path, "wb") as f:
                     f.write(uploaded_final_video.getbuffer())
                 st.session_state["last_uploaded_capcut_sig"] = file_sig
+
+                # 캡컷 완성 비디오 등록 시에도 images/ 원본 파일 자동 정리 (디스크 절약)
+                try:
+                    images_dir = os.path.join(current_project_path, "images")
+                    if os.path.exists(images_dir):
+                        for f in list(os.listdir(images_dir)):
+                            fp = os.path.join(images_dir, f)
+                            if os.path.isfile(fp):
+                                os.remove(fp)
+                except Exception:
+                    pass
+
                 st.success("✅ 캡컷 완성 영상이 대시보드에 성공적으로 등록되었습니다! (`output.mp4`)")
 
     st.markdown("---")

@@ -519,6 +519,22 @@ def main():
         if returncode == 0:
             print("PROGRESS:1.00|렌더링 완료!", flush=True)
             print(f"[+] 성공: 비디오가 성공적으로 생성되었습니다 -> {output_video_path}", flush=True)
+
+            # MP4 비디오 완성 후 디스크 공간 절약을 위해 images/ 원본 아카이브 파일 자동 정리
+            try:
+                images_dir = os.path.join(folder_path, "images")
+                if os.path.exists(images_dir):
+                    cleaned_bytes = 0
+                    for f in list(os.listdir(images_dir)):
+                        fp = os.path.join(images_dir, f)
+                        if os.path.isfile(fp):
+                            cleaned_bytes += os.path.getsize(fp)
+                            os.remove(fp)
+                    if cleaned_bytes > 0:
+                        mb = cleaned_bytes / (1024 * 1024)
+                        print(f"[*] MP4 비디오 완성에 따라 images/ 원본 파일 자동 정리 완료 ({mb:.1f} MB 공간 확보)", flush=True)
+            except Exception as e:
+                print(f"[!] images/ 원본 정리 생략: {e}", flush=True)
         else:
             print(f"[!] 에러: Remotion 렌더링 명령이 실패했습니다 (반환 코드: {returncode})", flush=True)
             raise subprocess.CalledProcessError(returncode, cmd)
