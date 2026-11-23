@@ -8,7 +8,6 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
-  interpolate,
 } from "remotion";
 import { z } from "zod";
 import { loadFont } from "@remotion/google-fonts/NotoSansKR";
@@ -114,7 +113,7 @@ const ThumbnailHookOverlay: React.FC<{
   );
 };
 
-// Subtitle Overlay component
+// Subtitle Overlay component (부드러운 자막 씬 전환 애니메이션)
 const SubtitleOverlay: React.FC<{
   sceneData: DynamicVideoProps["sceneData"];
 }> = ({ sceneData }) => {
@@ -134,17 +133,34 @@ const SubtitleOverlay: React.FC<{
     return null;
   }
 
+  // 자막 씬 전환 시 깜빡임/튐 방지: 4프레임 부드러운 페이드인/아웃 & 마이크로 스케일 팝
+  const blockStartFrame = Math.round(currentBlock.start * fps);
+  const blockEndFrame = Math.round(currentBlock.end * fps);
+  const localFrame = frame - blockStartFrame;
+  const remainingFrame = blockEndFrame - frame;
+  const fadeFrames = 4;
+
+  const inProgress = Math.min(1, Math.max(0, localFrame / fadeFrames));
+  const inOpacity = (1 - Math.cos(inProgress * Math.PI)) / 2;
+
+  const outProgress = Math.min(1, Math.max(0, remainingFrame / fadeFrames));
+  const outOpacity = (1 - Math.cos(outProgress * Math.PI)) / 2;
+
+  const opacity = Math.min(inOpacity, outOpacity);
+  const scale = 0.96 + 0.04 * inOpacity;
+
   return (
     <div
       style={{
         position: "absolute",
         top: "70%",
         left: "50%",
-        transform: "translate(-50%, -50%)",
+        transform: `translate(-50%, -50%) scale(${scale})`,
         width: "90%",
         textAlign: "center",
-        zIndex: 10,
+        zIndex: 50,
         pointerEvents: "none",
+        opacity,
       }}
     >
       <div
@@ -175,66 +191,70 @@ const SubtitleOverlay: React.FC<{
   );
 };
 
-// Smooth Cut Media Component with Crossfade Dissolve & Ken Burns Camera Motion
+// Smooth Cut Media Component with Film Dissolve (Soft Blur + Cosine Easing Crossfade) & Ken Burns Camera Motion
 const SmoothCutMedia: React.FC<{
   videoSrc?: string | null;
   imageSrc: string;
   hasVideo: boolean;
-  durationInFrames: number;
+  cutDuration: number;
+  sequenceDuration: number;
   isFirstCut: boolean;
   isLastCut: boolean;
   cutIndex: number;
-  transitionFrames?: number;
+  transitionFrames: number;
 }> = ({
   videoSrc,
   imageSrc,
   hasVideo,
-  durationInFrames,
+  cutDuration,
+  sequenceDuration,
   isFirstCut,
+  isLastCut,
   cutIndex,
-  transitionFrames = 10,
+  transitionFrames,
 }) => {
   const frame = useCurrentFrame();
 
-  // 1. 크로스페이드(디졸브) 오버랩 효과
-  // 첫 컷이 아닐 때 이전 컷 위로 부드럽게 0 -> 1 페이드인
-  const effectiveTransition = Math.min(
-    transitionFrames,
-    Math.max(1, Math.floor(durationInFrames / 2))
-  );
-  const fadeInOpacity = isFirstCut
-    ? 1
-    : interpolate(frame, [0, effectiveTransition], [0, 1], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-      });
+  // 1. 진입(In) 트랜지션: 첫 컷이 아닐 때 0 -> 1 페이드인 & 6px -> 0px 포커스
+  let inProgress = 1;
+  if (!isFirstCut) {
+    const rawIn = Math.min(1, Math.max(0, frame / transitionFrames));
+    inProgress = (1 - Math.cos(rawIn * Math.PI)) / 2; // Cosine S-curve easing
+  }
 
-  // 2. 켄 번스(Ken Burns) 미세 카메라 모션 효과
-  // 정지 이미지일 때 미세 줌인/줌아웃 및 슬로우 팬으로 영상 생동감 부여 (컷 전환 튐 방지)
+  // 2. 퇴장(Out) 트랜지션: 마지막 컷이 아닐 때 cutDuration ~ sequenceDuration 구간 동안 1 -> 0 페이드아웃 & 0px -> 6px 블러
+  let outProgress = 1;
+  if (!isLastCut && frame >= cutDuration) {
+    const outFramesElapsed = frame - cutDuration;
+    const rawOut = Math.min(1, Math.max(0, 1 - outFramesElapsed / transitionFrames));
+    outProgress = (1 - Math.cos(rawOut * Math.PI)) / 2;
+  }
+
+  const opacity = Math.min(inProgress, outProgress);
+
+  // 블러 디졸브: 전환 중일 때 부드럽게 최대 6px 소프트 블러 적용 (자연스러운 안개 효과)
+  const inBlur = (1 - inProgress) * 6;
+  const outBlur = (1 - outProgress) * 6;
+  const blurAmount = Math.max(inBlur, outBlur);
+
+  // 3. 켄 번스(Ken Burns) 부드러운 카메라 모션 (정지 이미지일 때 유기적인 줌 & 틸트)
   const isZoomIn = cutIndex % 2 !== 0;
+  const motionProgress = Math.min(1, Math.max(0, frame / Math.max(1, sequenceDuration)));
+  const smoothMotion = (1 - Math.cos(motionProgress * Math.PI)) / 2;
+
   const scale = hasVideo
     ? 1.0
-    : interpolate(
-        frame,
-        [0, Math.max(1, durationInFrames)],
-        isZoomIn ? [1.0, 1.06] : [1.06, 1.0],
-        {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        }
-      );
+    : isZoomIn
+    ? 1.0 + smoothMotion * 0.07
+    : 1.07 - smoothMotion * 0.07;
 
   const translateY = hasVideo
     ? 0
-    : interpolate(
-        frame,
-        [0, Math.max(1, durationInFrames)],
-        cutIndex % 3 === 0 ? [-10, 10] : cutIndex % 3 === 1 ? [10, -10] : [0, 0],
-        {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        }
-      );
+    : cutIndex % 3 === 0
+    ? -10 + smoothMotion * 20
+    : cutIndex % 3 === 1
+    ? 10 - smoothMotion * 20
+    : 0;
 
   return (
     <div
@@ -242,12 +262,13 @@ const SmoothCutMedia: React.FC<{
         width: "100%",
         height: "100%",
         position: "relative",
-        background: "#000000",
+        background: "transparent",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
         overflow: "hidden",
-        opacity: fadeInOpacity,
+        opacity,
+        filter: blurAmount > 0.1 ? `blur(${blurAmount.toFixed(1)}px)` : "none",
       }}
     >
       <div
@@ -323,7 +344,7 @@ export const DynamicVideo: React.FC<DynamicVideoProps> = ({
           fileName: null,
         }));
 
-  const transitionFrames = 10; // 약 0.33초 부드러운 크로스페이드
+  const transitionFrames = 22; // 약 0.73초 고급 필름 디졸브 (부드러운 크로스페이드 + 블러 포커스)
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000" }}>
@@ -363,7 +384,8 @@ export const DynamicVideo: React.FC<DynamicVideoProps> = ({
                 videoSrc={cut.hasVideo ? videoSrc : null}
                 imageSrc={imageSrc}
                 hasVideo={cut.hasVideo}
-                durationInFrames={cutDuration}
+                cutDuration={cutDuration}
+                sequenceDuration={sequenceDuration}
                 isFirstCut={idx === 0}
                 isLastCut={isLastCut}
                 cutIndex={cut.cutIndex}
@@ -417,7 +439,8 @@ export const DynamicVideo: React.FC<DynamicVideoProps> = ({
                 videoSrc={scene.has_video ? videoSrc : null}
                 imageSrc={imageSrc}
                 hasVideo={scene.has_video || false}
-                durationInFrames={cutDuration}
+                cutDuration={cutDuration}
+                sequenceDuration={sequenceDuration}
                 isFirstCut={index === 0}
                 isLastCut={isLastScene}
                 cutIndex={cutIndex}

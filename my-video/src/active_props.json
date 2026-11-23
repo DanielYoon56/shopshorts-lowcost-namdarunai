@@ -2,14 +2,6 @@
   "folderName": "261123_마농 손난로",
   "audioFileName": "output_1.2x.wav",
   "durationInFrames": 731,
-  "cutVideos": [
-    { "cutIndex": 1, "hasVideo": false, "fileName": null },
-    { "cutIndex": 2, "hasVideo": false, "fileName": null },
-    { "cutIndex": 3, "hasVideo": false, "fileName": null },
-    { "cutIndex": 4, "hasVideo": false, "fileName": null },
-    { "cutIndex": 5, "hasVideo": false, "fileName": null },
-    { "cutIndex": 6, "hasVideo": false, "fileName": null }
-  ],
   "sceneData": [
     {
       "scene_id": 1,
@@ -270,6 +262,38 @@
           "end": 24.36
         }
       ]
+    }
+  ],
+  "cutVideos": [
+    {
+      "cutIndex": 1,
+      "hasVideo": false,
+      "fileName": null
+    },
+    {
+      "cutIndex": 2,
+      "hasVideo": false,
+      "fileName": null
+    },
+    {
+      "cutIndex": 3,
+      "hasVideo": false,
+      "fileName": null
+    },
+    {
+      "cutIndex": 4,
+      "hasVideo": false,
+      "fileName": null
+    },
+    {
+      "cutIndex": 5,
+      "hasVideo": false,
+      "fileName": null
+    },
+    {
+      "cutIndex": 6,
+      "hasVideo": false,
+      "fileName": null
     }
   ]
 }
