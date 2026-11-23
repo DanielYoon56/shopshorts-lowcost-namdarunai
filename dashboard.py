@@ -552,25 +552,34 @@ def sync_remotion_active_project(folder_path):
     except Exception:
         pass
 
-    # 4. my-video/public/outputs/<folder_name> 에셋 동기화
-    public_target_dir = os.path.join(MY_VIDEO_DIR, "public", "outputs", folder_name)
-    os.makedirs(public_target_dir, exist_ok=True)
-    for root, dirs, files in os.walk(folder_path):
-        rel = os.path.relpath(root, folder_path)
-        if rel.startswith("remotion_") or "node_modules" in rel:
-            continue
-        dest_dir = os.path.join(public_target_dir, rel) if rel != "." else public_target_dir
-        os.makedirs(dest_dir, exist_ok=True)
-        for f in files:
-            if f.endswith(".zip") or f.endswith(".tmp") or "transcode_temp" in f:
-                continue
-            s_f = os.path.join(root, f)
-            d_f = os.path.join(dest_dir, f)
-            if not os.path.exists(d_f) or os.path.getmtime(s_f) > os.path.getmtime(d_f):
-                try:
-                    shutil.copy2(s_f, d_f)
-                except Exception:
-                    pass
+    # 4. my-video/public/outputs 디렉토리 정션(Junction) 보장
+    # Windows NTFS Junction을 사용하여 outputs 전체를 my-video/public/outputs에 0바이트 실시간 링크로 연결합니다.
+    # 따라서 1GB 이상의 미디어 파일들을 중복 복사할 필요가 없으며(용량 0byte 차지),
+    # outputs/의 모든 변경사항이 Remotion Studio에 즉시 0초 딜레이로 실시간 반영됩니다.
+    public_outputs_root = os.path.join(MY_VIDEO_DIR, "public", "outputs")
+    abs_outputs = os.path.abspath(OUTPUTS_DIR)
+    
+    is_linked = False
+    if os.path.exists(public_outputs_root):
+        if os.path.islink(public_outputs_root):
+            is_linked = True
+        else:
+            try:
+                import stat
+                if bool(os.stat(public_outputs_root, follow_symlinks=False).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                    is_linked = True
+            except Exception:
+                pass
+    
+    if not is_linked:
+        try:
+            if sys.platform == "win32":
+                import subprocess
+                subprocess.run(["cmd", "/c", "mklink", "/J", public_outputs_root, abs_outputs], capture_output=True)
+            else:
+                os.symlink(abs_outputs, public_outputs_root)
+        except Exception:
+            pass
 
 # ------------------------------------------------------------------
 # 사이드바: 프로젝트 탐색 & 환경 설정 상태
