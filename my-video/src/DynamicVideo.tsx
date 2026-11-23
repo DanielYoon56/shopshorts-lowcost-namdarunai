@@ -237,7 +237,9 @@ const SmoothCutMedia: React.FC<{
   const outBlur = (1 - outProgress) * 6;
   const blurAmount = Math.max(inBlur, outBlur);
 
-  // 3. 켄 번스(Ken Burns) 부드러운 카메라 모션 (정지 이미지일 때 유기적인 줌 & 틸트)
+  // 3. 켄 번스(Ken Burns) 다이내믹 카메라 모션 (확실한 줌인/줌아웃 & 슬로우 무빙)
+  // 홀수 컷: 1.04 -> 1.22 (확실하고 시원한 다이내믹 줌인)
+  // 짝수 컷: 1.22 -> 1.04 (시원한 풀샷 다이내믹 줌아웃)
   const isZoomIn = cutIndex % 2 !== 0;
   const motionProgress = Math.min(1, Math.max(0, frame / Math.max(1, sequenceDuration)));
   const smoothMotion = (1 - Math.cos(motionProgress * Math.PI)) / 2;
@@ -245,16 +247,22 @@ const SmoothCutMedia: React.FC<{
   const scale = hasVideo
     ? 1.0
     : isZoomIn
-    ? 1.0 + smoothMotion * 0.07
-    : 1.07 - smoothMotion * 0.07;
+    ? 1.04 + smoothMotion * 0.18 // 1.04 -> 1.22 (약 18% 확실한 줌인)
+    : 1.22 - smoothMotion * 0.18; // 1.22 -> 1.04 (약 18% 확실한 줌아웃)
 
   const translateY = hasVideo
     ? 0
     : cutIndex % 3 === 0
-    ? -10 + smoothMotion * 20
+    ? -25 + smoothMotion * 50
     : cutIndex % 3 === 1
-    ? 10 - smoothMotion * 20
+    ? 25 - smoothMotion * 50
     : 0;
+
+  const translateX = hasVideo
+    ? 0
+    : cutIndex % 2 === 0
+    ? -15 + smoothMotion * 30
+    : 15 - smoothMotion * 30;
 
   return (
     <div
@@ -275,8 +283,8 @@ const SmoothCutMedia: React.FC<{
         style={{
           width: "100%",
           height: "100%",
-          transform: `scale(${scale}) translateY(${translateY}px)`,
-          transformOrigin: "center center",
+          transform: `scale(${scale}) translate(${translateX}px, ${translateY}px)`,
+          transformOrigin: "center 45%",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
