@@ -1613,6 +1613,23 @@ with tab_video:
     
     found_cut_count = sum(1 for _, f in cut_video_files if f)
 
+    single_video_exists = any(
+        os.path.exists(os.path.join(current_project_path, f"video.{ext}"))
+        for ext in ["mp4", "mov", "mkv", "webm", "avi"]
+    )
+    if not single_video_exists:
+        candidate_videos = glob.glob(os.path.join(current_project_path, "*.mp4")) + \
+                          glob.glob(os.path.join(current_project_path, "*.mov"))
+        single_video_exists = any(
+            os.path.basename(path).lower() != "output.mp4"
+            and not os.path.basename(path).lower().startswith("scene")
+            and not os.path.basename(path).lower().startswith("cut")
+            and not re.match(r"0\d_cut", os.path.basename(path).lower())
+            and "temp" not in path.lower()
+            for path in candidate_videos
+        )
+    can_preserve_background_audio = found_cut_count == 0 and single_video_exists
+
     # 1. Remotion 자동 렌더링 섹션 (상단 메인 배치)
     col_r1, col_r2 = st.columns([2, 1])
     with col_r1:
@@ -1635,9 +1652,10 @@ with tab_video:
 
     with col_r2:
         no_audio_opt = st.checkbox(
-            "배경 비디오 원본 오디오 보존 (캡컷 소리 그대로 사용)",
-            value=True,
-            help="체크 시(기본값) 캡컷 등에서 가져온 비디오 자체의 음성/나레이션/BGM을 100% 그대로 유지하고 자막만 오버레이합니다. 체크 해제 시 폴더 내 별도 생성된 WAV 음성 파일로 덮어씌웁니다."
+            "배경 비디오 원본 오디오만 사용 (TTS 나레이션 제외)",
+            value=False,
+            disabled=not can_preserve_background_audio,
+            help="오디오가 포함된 단일 배경 비디오가 있을 때만 사용할 수 있습니다. 체크하면 TTS 나레이션 대신 배경 비디오의 원본 오디오를 보존합니다."
         )
 
     col_btn_render, col_btn_studio = st.columns([1.5, 1])
@@ -1646,7 +1664,7 @@ with tab_video:
             if not status["scenes"]:
                 st.error("먼저 4번 탭에서 `scene_data.json` 자막 데이터를 생성해 주세요!")
             else:
-                extra = ["--no-audio"] if (no_audio_opt and found_cut_count == 0) else None
+                extra = ["--no-audio"] if no_audio_opt else None
                 progress_bar = st.progress(0.0)
                 status_text = st.empty()
                 log_box = st.empty()
