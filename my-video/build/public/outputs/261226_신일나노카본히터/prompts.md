@@ -1,0 +1,8 @@
+### AI 이미지/비디오 생성 프롬프트 (6컷 시네마틱 실사)
+
+- **Cut 1 (Hooking)**: Cinematic close-up of a person shivering in bed, cold morning breath visible in freezing cold bedroom, cozy blanket pulled tight, dramatic low-angle lighting, photorealistic, 8k resolution, cold blue color tone. --ar 9:16 --v 6.0
+- **Cut 2 (Build-up)**: A modern Korean apartment interior, wall clock ticking, a person waiting desperately for room to heat up, frustrated facial expression, subtle atmospheric frost on window pane, hyper-realistic, 8k. --ar 9:16 --v 6.0
+- **Cut 3 (Climax 1)**: Close-up of a human finger turning the metallic gold-rimmed white rotary dial on the base of Shinil nano carbon heater (cylindrical shape, white base with Shinil logo, gold protective mesh), rapid cinematic focus. --ar 9:16 --v 6.0
+- **Cut 4 (Climax 2)**: The U-shaped nano carbon heating tube inside the gold mesh instantly glowing intense warm orange-amber light in 3 seconds, casting a comforting warm radiant heat across the room, ultra-detailed textures of wire cage and matte white finish. --ar 9:16 --v 6.0
+- **Cut 5 (Performance/Comfort)**: A person smiling comfortably in a warm knit sweater, holding a hot cup of tea next to the glowing compact white and gold cylindrical Shinil heater on a wooden floor, ultra-warm cozy ambiance, shallow depth of field. --ar 9:16 --v 6.0
+- **Cut 6 (Outro/CTA)**: Aesthetic lifestyle still-shot of the compact 1.7kg cylindrical Shinil heater standing elegantly on the floor, soft warm glow radiating, peaceful winter home interior background, clean minimal design, 8k commercial photography. --ar 9:16 --v 6.0

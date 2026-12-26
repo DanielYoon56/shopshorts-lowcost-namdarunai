@@ -37,7 +37,7 @@ RENDER_SCRIPT = os.path.join(PROJECT_ROOT, ".agents", "skills", "remotion-render
 import importlib
 import ai_researcher
 importlib.reload(ai_researcher)
-from ai_researcher import run_product_research, save_research_artifacts, ingest_coupang_page, load_coupang_data, run_coupang_ocr
+from ai_researcher import run_product_research, save_research_artifacts, ingest_coupang_page, load_coupang_data, run_coupang_ocr, convert_coupang_affiliate_url, is_coupang_url
 sys.path.insert(0, os.path.dirname(STT_ALIGN_SCRIPT))
 from srt_writer import write_srt
 
@@ -1983,6 +1983,8 @@ with tab_publish:
                 key=tags_key
             )
 
+            final_affiliate_url = product_url.strip() if product_url else ""
+
             # 인스타 캡션 (설명문 + 해시태그)
             final_instagram_caption = f"{final_desc}\n\n{final_tags}".strip()
 
@@ -2055,7 +2057,18 @@ with tab_publish:
                         if auto_shorts_tag and "#Shorts" not in upload_t and "#shorts" not in upload_t:
                             upload_t = f"{upload_t} #Shorts"
 
-                        yt_full_desc = build_youtube_description(final_desc, product_url, final_tags)
+                        affiliate_url_for_upload = final_affiliate_url.strip()
+                        affiliate_host = affiliate_url_for_upload.lower()
+                        if (
+                            affiliate_url_for_upload
+                            and is_coupang_url(affiliate_url_for_upload)
+                            and "link.coupang.com" not in affiliate_host
+                            and "coupa.ng" not in affiliate_host
+                        ):
+                            yt_status.markdown("🔄 쿠팡 파트너스 제휴 링크 변환 중...")
+                            affiliate_url_for_upload = convert_coupang_affiliate_url(affiliate_url_for_upload)
+
+                        yt_full_desc = build_youtube_description(final_desc, affiliate_url_for_upload, final_tags)
                         tag_list = [t.strip("#").strip() for t in final_tags.split() if t.strip()]
 
                         thumb_for_yt = chosen_thumb_path if yt_thumb_opt and chosen_thumb_path and os.path.exists(chosen_thumb_path) else None

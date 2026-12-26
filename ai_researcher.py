@@ -77,6 +77,22 @@ def run_coupang_ocr(target_folder):
     return result
 
 
+def convert_coupang_affiliate_url(source_url):
+    """쿠팡 원본 상품 URL을 쿠팡 파트너스 단축 링크로 변환한다."""
+    source_url = (source_url or "").strip()
+    if not source_url:
+        return ""
+    if "link.coupang.com" in source_url.lower() or "coupa.ng" in source_url.lower():
+        return source_url
+    if not is_coupang_url(source_url):
+        return source_url
+    result = coupang_crawler.partners_deeplink([source_url])
+    links = result.get("links", [])
+    if not links:
+        raise RuntimeError("쿠팡 파트너스 단축 링크를 받지 못했습니다.")
+    return links[0].get("short_url") or links[0].get("landing_url") or source_url
+
+
 def load_coupang_data(target_folder):
     """coupang-product.json (+ 있으면 coupang-ocr.json 을 'ocr' 키로) 로드."""
     path = os.path.join(target_folder, COUPANG_JSON_NAME)

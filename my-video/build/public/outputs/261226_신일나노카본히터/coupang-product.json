@@ -1,0 +1,89 @@
+{
+  "marketplace": "coupang",
+  "source": "browser_saved_html",
+  "source_url": "https://www.coupang.com/vp/products/9179434427",
+  "collected_at": "2026-12-26T01:08:44+00:00",
+  "fields": {
+    "title": "신일 나노카본 히터 SEH-CB1000ILN",
+    "brand": "",
+    "description": "",
+    "product_id": "9179434427",
+    "item_id": "",
+    "vendor_item_id": "94036029710",
+    "sku": "",
+    "sale_price": null,
+    "original_price": null,
+    "discount_rate": "",
+    "unit_price": "",
+    "currency": "",
+    "availability": "",
+    "rating": "4.5",
+    "review_count": 92,
+    "seller": "",
+    "seller_rating": "",
+    "courier": "",
+    "shipping": "",
+    "arrival": "",
+    "category_path": [
+      "가전디지털",
+      "계절가전",
+      "히터/온풍기",
+      "전기히터"
+    ],
+    "options": [],
+    "bullet_points": [],
+    "specs": [
+      {
+        "name": "품명 및 모델명",
+        "value": "전기스토브 / SEH-CB1000ILN"
+      },
+      {
+        "name": "KC 인증정보",
+        "value": "HU071760-24050 / R-R-3sh-XD-1200HB"
+      },
+      {
+        "name": "정격전압, 소비전력",
+        "value": "220V~,60Hz / 1000W"
+      },
+      {
+        "name": "에너지소비효율등급",
+        "value": "최저소비효율 기준 만족"
+      },
+      {
+        "name": "출시년월",
+        "value": "2024.10"
+      },
+      {
+        "name": "제조자(수입자)",
+        "value": "JIANGMEN SEEDEN ELECTRIC APPLIANCES TECHNOLOGY CO.,LTD. / (주)신성전자"
+      }
+    ],
+    "gallery_images": [
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/retail/images/2025/11/10/16/7/24aa55ba-9bbe-4947-abf0-3302ac9d1e67.png",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/vendor_inventory/b555/92f9c83153d821791192e0adc6b9c30b5cc96895acc95c1635d049a3446e.png",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/vendor_inventory/14c0/9a763b8cd13d471b34c6f224500f435ef762ed169558e218b72049605d4a.png",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/retail/images/2026/01/13/10/8/e4c7e3cf-3f37-4b90-a54f-ac959c9d66e9.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/retail/images/2026/04/17/16/3/92e13b62-9798-4a8c-a665-54fd698dcf99.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/rs_quotation_api/qkutzkrx/c5d909234cba435db75f6b6766054c3a.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/640x640ex/image/retail/images/2025/11/10/16/3/cd11dcb2-36ea-4966-ae8d-a99479e61c7c.jpg"
+    ],
+    "detail_images": [
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/retail/images/79600546612953-f36eb1a9-4601-4ae4-bff2-d8c584b08808.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/retail/images/2025/11/10/16/8/b5837d50-3257-40be-b7e1-532b9a60592b.png",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/rs_quotation_api/czidl0ky/ab112a779a714fe18895ff19988f5d0e.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/retail/images/2025/11/10/16/9/cc7047a5-6f80-4970-b0b8-5c926208b005.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/rs_quotation_api/ohfqfq62/cbee1421c5f245158e58da5b7923732a.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/retail/images/2025/11/10/16/7/83f4998c-e0a2-47f4-9df3-28cb6a315f1f.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/retail/images/2025/11/10/16/5/00dbb938-0054-4de4-bc51-dbbdd24f081e.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/retail/images/2025/11/10/16/6/0d797d6d-e309-4762-877f-fa716b523f6a.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/retail/images/2025/11/10/16/4/c45f9100-9b9c-4bee-99dc-7a0097ef30ff.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/rs_quotation_api/op894x5w/d252c1feb3f649f1a41e10119bd5a177.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/retail/images/2025/11/10/16/1/2498096c-0ef6-4a01-9104-ad43f9bd4f52.jpg",
+      "https://thumbnail.coupangcdn.com/thumbnails/remote/q89/image/rs_quotation_api/6hzppfox/5560aa9dd95b473faf8e1fd778bd8d28.jpg"
+    ]
+  },
+  "notes": [
+    "가격·재고·배송 정보는 저장 시점 기준이므로 영상에 쓰기 전 다시 확인하세요.",
+    "옵션 목록을 찾지 못했습니다(단일 상품이거나 옵션 UI가 클릭 후 로드되는 경우)."
+  ]
+}

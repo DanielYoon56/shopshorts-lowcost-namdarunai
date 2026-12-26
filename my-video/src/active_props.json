@@ -1,278 +1,265 @@
 {
-  "folderName": "261226_카본히터 한일",
+  "folderName": "261226_신일나노카본히터",
   "audioFileName": "output_1.2x.wav",
-  "durationInFrames": 720,
+  "durationInFrames": 822,
   "sceneData": [
     {
       "scene_id": 1,
       "start": 0.0,
-      "end": 0.64,
-      "duration_frames": 19,
+      "end": 1.33,
+      "duration_frames": 39,
       "text_blocks": [
         {
-          "text": "추운 겨울",
+          "text": "추운 겨울 외출하고",
           "start": 0.0,
-          "end": 0.64
+          "end": 1.33
         }
       ]
     },
     {
       "scene_id": 2,
-      "start": 0.64,
-      "end": 1.44,
-      "duration_frames": 23,
+      "start": 1.33,
+      "end": 2.66,
+      "duration_frames": 39,
       "text_blocks": [
         {
-          "text": "책상 밑에서",
-          "start": 0.64,
-          "end": 1.44
+          "text": "돌아와 꽁꽁 언 손발",
+          "start": 1.33,
+          "end": 2.66
         }
       ]
     },
     {
       "scene_id": 3,
-      "start": 1.44,
-      "end": 2.4,
-      "duration_frames": 28,
+      "start": 2.66,
+      "end": 4.16,
+      "duration_frames": 45,
       "text_blocks": [
         {
-          "text": "시린 발 때문에",
-          "start": 1.44,
-          "end": 2.4
+          "text": "녹이느라 힘드셨죠?",
+          "start": 2.66,
+          "end": 4.16
         }
       ]
     },
     {
       "scene_id": 4,
-      "start": 2.4,
-      "end": 4.0,
-      "duration_frames": 48,
+      "start": 4.16,
+      "end": 4.99,
+      "duration_frames": 24,
       "text_blocks": [
         {
-          "text": "고생하느라 힘드셨죠?",
-          "start": 2.4,
-          "end": 4.0
+          "text": "보일러 켜고",
+          "start": 4.16,
+          "end": 4.99
         }
       ]
     },
     {
       "scene_id": 5,
-      "start": 4.0,
-      "end": 5.08,
-      "duration_frames": 32,
+      "start": 4.99,
+      "end": 6.0,
+      "duration_frames": 30,
       "text_blocks": [
         {
-          "text": "틀자마자 온몸이",
-          "start": 4.0,
-          "end": 5.08
+          "text": "온실 되기까지",
+          "start": 4.99,
+          "end": 6.0
         }
       ]
     },
     {
       "scene_id": 6,
-      "start": 5.08,
-      "end": 6.31,
-      "duration_frames": 36,
-      "text_blocks": [
-        {
-          "text": "녹아내리는 극강의",
-          "start": 5.08,
-          "end": 6.31
-        }
-      ]
-    },
-    {
-      "scene_id": 7,
-      "start": 6.31,
+      "start": 6.0,
       "end": 8.0,
-      "duration_frames": 50,
+      "duration_frames": 60,
       "text_blocks": [
         {
-          "text": "따뜻함을 경험해보세요.",
-          "start": 6.31,
+          "text": "덜덜 떨며 기다리지 마세요.",
+          "start": 6.0,
           "end": 8.0
         }
       ]
     },
     {
-      "scene_id": 8,
+      "scene_id": 7,
       "start": 8.0,
-      "end": 9.2,
-      "duration_frames": 35,
+      "end": 9.05,
+      "duration_frames": 31,
       "text_blocks": [
         {
-          "text": "한일전기 카본",
+          "text": "이건 켜자마자",
           "start": 8.0,
-          "end": 9.2
+          "end": 9.05
+        }
+      ]
+    },
+    {
+      "scene_id": 8,
+      "start": 9.05,
+      "end": 9.93,
+      "duration_frames": 26,
+      "text_blocks": [
+        {
+          "text": "단 3초 만에",
+          "start": 9.05,
+          "end": 9.93
         }
       ]
     },
     {
       "scene_id": 9,
-      "start": 9.2,
-      "end": 11.0,
-      "duration_frames": 54,
+      "start": 9.93,
+      "end": 12.04,
+      "duration_frames": 63,
       "text_blocks": [
         {
-          "text": "미니 스토브입니다.",
-          "start": 9.2,
-          "end": 11.0
+          "text": "따스한 온기를 뿜어냅니다.",
+          "start": 9.93,
+          "end": 12.04
         }
       ]
     },
     {
       "scene_id": 10,
-      "start": 11.0,
-      "end": 12.46,
-      "duration_frames": 43,
+      "start": 12.04,
+      "end": 13.26,
+      "duration_frames": 36,
       "text_blocks": [
         {
-          "text": "예열 기다릴 필요 없이",
-          "start": 11.0,
-          "end": 12.46
+          "text": "골드 메탈 그릴 속",
+          "start": 12.04,
+          "end": 13.26
         }
       ]
     },
     {
       "scene_id": 11,
-      "start": 12.46,
-      "end": 13.43,
-      "duration_frames": 29,
+      "start": 13.26,
+      "end": 14.49,
+      "duration_frames": 36,
       "text_blocks": [
         {
-          "text": "켜자마자 바로",
-          "start": 12.46,
-          "end": 13.43
+          "text": "나노카본 램프가",
+          "start": 13.26,
+          "end": 14.49
         }
       ]
     },
     {
       "scene_id": 12,
-      "start": 13.43,
-      "end": 14.57,
-      "duration_frames": 34,
+      "start": 14.49,
+      "end": 16.24,
+      "duration_frames": 52,
       "text_blocks": [
         {
-          "text": "카본 램프가 후끈",
-          "start": 13.43,
-          "end": 14.57
+          "text": "온몸을 즉각 데워주죠.",
+          "start": 14.49,
+          "end": 16.24
         }
       ]
     },
     {
       "scene_id": 13,
-      "start": 14.57,
-      "end": 15.86,
-      "duration_frames": 38,
+      "start": 16.24,
+      "end": 17.1,
+      "duration_frames": 25,
       "text_blocks": [
         {
-          "text": "달아오르고 좌우로",
-          "start": 14.57,
-          "end": 15.86
+          "text": "다이얼 하나로",
+          "start": 16.24,
+          "end": 17.1
         }
       ]
     },
     {
       "scene_id": 14,
-      "start": 15.86,
-      "end": 17.0,
-      "duration_frames": 34,
+      "start": 17.1,
+      "end": 18.82,
+      "duration_frames": 51,
       "text_blocks": [
         {
-          "text": "넓게 회전해요.",
-          "start": 15.86,
-          "end": 17.0
+          "text": "500와트와 1000와트",
+          "start": 17.1,
+          "end": 18.82
         }
       ]
     },
     {
       "scene_id": 15,
-      "start": 17.0,
-      "end": 18.57,
+      "start": 18.82,
+      "end": 20.4,
       "duration_frames": 47,
       "text_blocks": [
         {
-          "text": "400와트와 800와트",
-          "start": 17.0,
-          "end": 18.57
+          "text": "조절도 정말 간편합니다.",
+          "start": 18.82,
+          "end": 20.4
         }
       ]
     },
     {
       "scene_id": 16,
-      "start": 18.57,
-      "end": 19.43,
-      "duration_frames": 25,
+      "start": 20.4,
+      "end": 22.32,
+      "duration_frames": 57,
       "text_blocks": [
         {
-          "text": "2단계 조절에",
-          "start": 18.57,
-          "end": 19.43
+          "text": "무게도 1.7kg이라",
+          "start": 20.4,
+          "end": 22.32
         }
       ]
     },
     {
       "scene_id": 17,
-      "start": 19.43,
-      "end": 20.29,
-      "duration_frames": 25,
+      "start": 22.32,
+      "end": 23.47,
+      "duration_frames": 34,
       "text_blocks": [
         {
-          "text": "넘어져도 자동",
-          "start": 19.43,
-          "end": 20.29
+          "text": "방마다 가볍게",
+          "start": 22.32,
+          "end": 23.47
         }
       ]
     },
     {
       "scene_id": 18,
-      "start": 20.29,
-      "end": 21.14,
-      "duration_frames": 25,
+      "start": 23.47,
+      "end": 25.2,
+      "duration_frames": 51,
       "text_blocks": [
         {
-          "text": "전원 차단되어",
-          "start": 20.29,
-          "end": 21.14
+          "text": "들고 다닐 수 있어요.",
+          "start": 23.47,
+          "end": 25.2
         }
       ]
     },
     {
       "scene_id": 19,
-      "start": 21.14,
-      "end": 22.0,
-      "duration_frames": 25,
+      "start": 25.2,
+      "end": 26.3,
+      "duration_frames": 33,
       "text_blocks": [
         {
-          "text": "안심입니다.",
-          "start": 21.14,
-          "end": 22.0
+          "text": "프로필 링크를",
+          "start": 25.2,
+          "end": 26.3
         }
       ]
     },
     {
       "scene_id": 20,
-      "start": 22.0,
-      "end": 23.0,
-      "duration_frames": 30,
-      "text_blocks": [
-        {
-          "text": "프로필 링크를",
-          "start": 22.0,
-          "end": 23.0
-        }
-      ]
-    },
-    {
-      "scene_id": 21,
-      "start": 23.0,
-      "end": 24.0,
-      "duration_frames": 30,
+      "start": 26.3,
+      "end": 27.4,
+      "duration_frames": 32,
       "text_blocks": [
         {
           "text": "참조하세요.",
-          "start": 23.0,
-          "end": 24.0
+          "start": 26.3,
+          "end": 27.4
         }
       ]
     }
