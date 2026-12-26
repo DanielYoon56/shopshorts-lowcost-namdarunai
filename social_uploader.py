@@ -21,6 +21,19 @@ CREDENTIALS_DIR.mkdir(exist_ok=True)
 YOUTUBE_TOKEN_FILE = CREDENTIALS_DIR / "youtube_token.json"
 INSTAGRAM_SESSION_FILE = CREDENTIALS_DIR / "instagram_session.json"
 
+COUPANG_PARTNERS_DISCLOSURE = "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+
+
+def build_youtube_description(description: str = "", affiliate_url: str = "", hashtags: str = "") -> str:
+    sections = []
+    if description.strip():
+        sections.append(description.strip())
+    if affiliate_url.strip():
+        sections.append(f"{affiliate_url.strip()}\n{COUPANG_PARTNERS_DISCLOSURE}")
+    if hashtags.strip():
+        sections.append(hashtags.strip())
+    return "\n\n".join(sections)
+
 
 # =====================================================================
 # 1. 배포 키트 파서 (publish_kit.md 분석 및 스마트 자동 추출)

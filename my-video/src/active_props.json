@@ -1,265 +1,278 @@
 {
-  "folderName": "261123_마농 손난로",
+  "folderName": "261226_카본히터 한일",
   "audioFileName": "output_1.2x.wav",
-  "durationInFrames": 731,
+  "durationInFrames": 720,
   "sceneData": [
     {
       "scene_id": 1,
       "start": 0.0,
-      "end": 1.2,
-      "duration_frames": 36,
+      "end": 0.64,
+      "duration_frames": 19,
       "text_blocks": [
         {
-          "text": "겨울마다 손끝이",
+          "text": "추운 겨울",
           "start": 0.0,
-          "end": 1.2
+          "end": 0.64
         }
       ]
     },
     {
       "scene_id": 2,
-      "start": 1.2,
-      "end": 2.4,
-      "duration_frames": 36,
+      "start": 0.64,
+      "end": 1.44,
+      "duration_frames": 23,
       "text_blocks": [
         {
-          "text": "꽁꽁 얼어붙어서",
-          "start": 1.2,
-          "end": 2.4
+          "text": "책상 밑에서",
+          "start": 0.64,
+          "end": 1.44
         }
       ]
     },
     {
       "scene_id": 3,
-      "start": 2.4,
-      "end": 3.6,
-      "duration_frames": 36,
+      "start": 1.44,
+      "end": 2.4,
+      "duration_frames": 28,
       "text_blocks": [
         {
-          "text": "고생 많으셨죠?",
-          "start": 2.4,
-          "end": 3.6
+          "text": "시린 발 때문에",
+          "start": 1.44,
+          "end": 2.4
         }
       ]
     },
     {
       "scene_id": 4,
-      "start": 3.6,
-      "end": 4.84,
-      "duration_frames": 37,
+      "start": 2.4,
+      "end": 4.0,
+      "duration_frames": 48,
       "text_blocks": [
         {
-          "text": "매번 흔들어야 하는",
-          "start": 3.6,
-          "end": 4.84
+          "text": "고생하느라 힘드셨죠?",
+          "start": 2.4,
+          "end": 4.0
         }
       ]
     },
     {
       "scene_id": 5,
-      "start": 4.84,
-      "end": 5.92,
+      "start": 4.0,
+      "end": 5.08,
       "duration_frames": 32,
       "text_blocks": [
         {
-          "text": "일회용 핫팩 대신",
-          "start": 4.84,
-          "end": 5.92
+          "text": "틀자마자 온몸이",
+          "start": 4.0,
+          "end": 5.08
         }
       ]
     },
     {
       "scene_id": 6,
-      "start": 5.92,
-      "end": 6.85,
-      "duration_frames": 27,
+      "start": 5.08,
+      "end": 6.31,
+      "duration_frames": 36,
       "text_blocks": [
         {
-          "text": "조약돌 감성의",
-          "start": 5.92,
-          "end": 6.85
+          "text": "녹아내리는 극강의",
+          "start": 5.08,
+          "end": 6.31
         }
       ]
     },
     {
       "scene_id": 7,
-      "start": 6.85,
-      "end": 7.93,
-      "duration_frames": 32,
+      "start": 6.31,
+      "end": 8.0,
+      "duration_frames": 50,
       "text_blocks": [
         {
-          "text": "충전식 손난로를",
-          "start": 6.85,
-          "end": 7.93
+          "text": "따뜻함을 경험해보세요.",
+          "start": 6.31,
+          "end": 8.0
         }
       ]
     },
     {
       "scene_id": 8,
-      "start": 7.93,
-      "end": 8.86,
-      "duration_frames": 27,
+      "start": 8.0,
+      "end": 9.2,
+      "duration_frames": 35,
       "text_blocks": [
         {
-          "text": "만나보세요.",
-          "start": 7.93,
-          "end": 8.86
+          "text": "한일전기 카본",
+          "start": 8.0,
+          "end": 9.2
         }
       ]
     },
     {
       "scene_id": 9,
-      "start": 8.86,
-      "end": 10.55,
-      "duration_frames": 50,
+      "start": 9.2,
+      "end": 11.0,
+      "duration_frames": 54,
       "text_blocks": [
         {
-          "text": "부드러운 조약돌 디자인에",
-          "start": 8.86,
-          "end": 10.55
+          "text": "미니 스토브입니다.",
+          "start": 9.2,
+          "end": 11.0
         }
       ]
     },
     {
       "scene_id": 10,
-      "start": 10.55,
-      "end": 11.77,
-      "duration_frames": 36,
+      "start": 11.0,
+      "end": 12.46,
+      "duration_frames": 43,
       "text_blocks": [
         {
-          "text": "켜자마자 양면에서",
-          "start": 10.55,
-          "end": 11.77
+          "text": "예열 기다릴 필요 없이",
+          "start": 11.0,
+          "end": 12.46
         }
       ]
     },
     {
       "scene_id": 11,
-      "start": 11.77,
-      "end": 12.69,
-      "duration_frames": 27,
+      "start": 12.46,
+      "end": 13.43,
+      "duration_frames": 29,
       "text_blocks": [
         {
-          "text": "따뜻한 온기가",
-          "start": 11.77,
-          "end": 12.69
+          "text": "켜자마자 바로",
+          "start": 12.46,
+          "end": 13.43
         }
       ]
     },
     {
       "scene_id": 12,
-      "start": 12.69,
-      "end": 13.46,
-      "duration_frames": 23,
+      "start": 13.43,
+      "end": 14.57,
+      "duration_frames": 34,
       "text_blocks": [
         {
-          "text": "퍼집니다.",
-          "start": 12.69,
-          "end": 13.46
+          "text": "카본 램프가 후끈",
+          "start": 13.43,
+          "end": 14.57
         }
       ]
     },
     {
       "scene_id": 13,
-      "start": 13.46,
-      "end": 14.72,
-      "duration_frames": 37,
+      "start": 14.57,
+      "end": 15.86,
+      "duration_frames": 38,
       "text_blocks": [
         {
-          "text": "원형 LED 창으로",
-          "start": 13.46,
-          "end": 14.72
+          "text": "달아오르고 좌우로",
+          "start": 14.57,
+          "end": 15.86
         }
       ]
     },
     {
       "scene_id": 14,
-      "start": 14.72,
-      "end": 15.82,
-      "duration_frames": 32,
+      "start": 15.86,
+      "end": 17.0,
+      "duration_frames": 34,
       "text_blocks": [
         {
-          "text": "온도를 3단계로",
-          "start": 14.72,
-          "end": 15.82
+          "text": "넓게 회전해요.",
+          "start": 15.86,
+          "end": 17.0
         }
       ]
     },
     {
       "scene_id": 15,
-      "start": 15.82,
-      "end": 17.7,
-      "duration_frames": 56,
+      "start": 17.0,
+      "end": 18.57,
+      "duration_frames": 47,
       "text_blocks": [
         {
-          "text": "간편하게 조절할 수 있어요.",
-          "start": 15.82,
-          "end": 17.7
+          "text": "400와트와 800와트",
+          "start": 17.0,
+          "end": 18.57
         }
       ]
     },
     {
       "scene_id": 16,
-      "start": 17.7,
-      "end": 19.75,
-      "duration_frames": 61,
+      "start": 18.57,
+      "end": 19.43,
+      "duration_frames": 25,
       "text_blocks": [
         {
-          "text": "1만 mAh 대용량 배터리로",
-          "start": 17.7,
-          "end": 19.75
+          "text": "2단계 조절에",
+          "start": 18.57,
+          "end": 19.43
         }
       ]
     },
     {
       "scene_id": 17,
-      "start": 19.75,
-      "end": 21.12,
-      "duration_frames": 41,
+      "start": 19.43,
+      "end": 20.29,
+      "duration_frames": 25,
       "text_blocks": [
         {
-          "text": "스마트폰 충전까지",
-          "start": 19.75,
-          "end": 21.12
+          "text": "넘어져도 자동",
+          "start": 19.43,
+          "end": 20.29
         }
       ]
     },
     {
       "scene_id": 18,
-      "start": 21.12,
-      "end": 22.66,
-      "duration_frames": 46,
+      "start": 20.29,
+      "end": 21.14,
+      "duration_frames": 25,
       "text_blocks": [
         {
-          "text": "한 번에 해결됩니다.",
-          "start": 21.12,
-          "end": 22.66
+          "text": "전원 차단되어",
+          "start": 20.29,
+          "end": 21.14
         }
       ]
     },
     {
       "scene_id": 19,
-      "start": 22.66,
-      "end": 23.51,
+      "start": 21.14,
+      "end": 22.0,
       "duration_frames": 25,
       "text_blocks": [
         {
-          "text": "프로필 링크를",
-          "start": 22.66,
-          "end": 23.51
+          "text": "안심입니다.",
+          "start": 21.14,
+          "end": 22.0
         }
       ]
     },
     {
       "scene_id": 20,
-      "start": 23.51,
-      "end": 24.36,
-      "duration_frames": 25,
+      "start": 22.0,
+      "end": 23.0,
+      "duration_frames": 30,
+      "text_blocks": [
+        {
+          "text": "프로필 링크를",
+          "start": 22.0,
+          "end": 23.0
+        }
+      ]
+    },
+    {
+      "scene_id": 21,
+      "start": 23.0,
+      "end": 24.0,
+      "duration_frames": 30,
       "text_blocks": [
         {
           "text": "참조하세요.",
-          "start": 23.51,
-          "end": 24.36
+          "start": 23.0,
+          "end": 24.0
         }
       ]
     }

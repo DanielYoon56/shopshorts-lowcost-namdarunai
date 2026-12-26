@@ -47,7 +47,7 @@ from image_generator import batch_generate_images, sync_sequential_images
 
 import social_uploader
 importlib.reload(social_uploader)
-from social_uploader import parse_publish_kit, youtube_uploader, instagram_uploader
+from social_uploader import build_youtube_description, parse_publish_kit, youtube_uploader, instagram_uploader
 
 # 페이지 기본 설정
 st.set_page_config(
@@ -1013,6 +1013,7 @@ with tab_research:
             product_url = st.text_input(
                 "🔗 상품 URL (쿠팡, 스마트스토어, Amazon 등 - 선택사항)",
                 placeholder="https://www.coupang.com/vp/products/...",
+                help="제휴 링크를 입력하면 유튜브 설명란에 추가하고, 바로 다음 줄에 쿠팡 파트너스 고지 문구를 표시합니다.",
                 key=f"product_url_input_{selected_folder}"
             )
             product_text_desc = st.text_area(
@@ -2054,7 +2055,7 @@ with tab_publish:
                         if auto_shorts_tag and "#Shorts" not in upload_t and "#shorts" not in upload_t:
                             upload_t = f"{upload_t} #Shorts"
 
-                        yt_full_desc = f"{final_desc}\n\n{final_tags}"
+                        yt_full_desc = build_youtube_description(final_desc, product_url, final_tags)
                         tag_list = [t.strip("#").strip() for t in final_tags.split() if t.strip()]
 
                         thumb_for_yt = chosen_thumb_path if yt_thumb_opt and chosen_thumb_path and os.path.exists(chosen_thumb_path) else None
