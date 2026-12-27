@@ -142,6 +142,25 @@ def fetch_url_metadata(url):
         print(f"[!] URL 메타데이터 수집 실패 ({url}): {e}")
         return {}
 
+def _parse_llm_json_response(content, provider):
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError(f"{provider}가 빈 JSON 응답을 반환했습니다.")
+
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        try:
+            data = json.loads(content, strict=False)
+        except json.JSONDecodeError as e:
+            raise ValueError(
+                f"{provider} JSON 응답 파싱 실패 (line {e.lineno}, column {e.colno}): {e.msg}"
+            ) from e
+
+    if not isinstance(data, dict):
+        raise ValueError(f"{provider}가 JSON 객체가 아닌 응답을 반환했습니다.")
+    return data
+
+
 def call_llm(prompt, system_prompt, prefer_model="auto", image_path=None):
     """OpenAI 또는 Gemini를 통해 LLM 호출 (멀티모달 이미지 분석 지원)"""
     openai_key = os.getenv("OPENAI_API_KEY")
@@ -180,7 +199,7 @@ def call_llm(prompt, system_prompt, prefer_model="auto", image_path=None):
             temperature=0.7,
             response_format={"type": "json_object"}
         )
-        return json.loads(response.choices[0].message.content)
+        return _parse_llm_json_response(response.choices[0].message.content, "OpenAI")
         
     elif use_model == "gemini":
         from google import genai
@@ -201,7 +220,7 @@ def call_llm(prompt, system_prompt, prefer_model="auto", image_path=None):
                 response_mime_type="application/json"
             )
         )
-        return json.loads(response.text)
+        return _parse_llm_json_response(response.text, "Gemini")
     else:
         raise ValueError(f"지원하지 않는 모델: {use_model}")
 

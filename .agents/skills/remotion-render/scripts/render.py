@@ -57,7 +57,46 @@ def is_all_keyframes(file_path):
     except Exception:
         return False
 
+def validate_render_output(file_path):
+    if not os.path.isfile(file_path) or os.path.getsize(file_path) == 0:
+        return False, "출력 파일이 없거나 비어 있습니다."
+
+    cmd = [
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration:stream=codec_type,width,height",
+        "-of", "json",
+        file_path
+    ]
+    try:
+        result = subprocess.run(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        probe = json.loads(result.stdout)
+        duration = float(probe.get("format", {}).get("duration", 0))
+    except (OSError, subprocess.CalledProcessError, TypeError, ValueError) as e:
+        return False, f"ffprobe 결과를 확인할 수 없습니다: {e}"
+
+    video_streams = [
+        stream for stream in probe.get("streams", [])
+        if stream.get("codec_type") == "video"
+    ]
+    if duration <= 0 or not video_streams:
+        return False, "유효한 재생 시간 또는 비디오 스트림이 없습니다."
+
+    video = video_streams[0]
+    if video.get("width") != 1080 or video.get("height") != 1920:
+        return False, "출력 영상이 예상 해상도(1080x1920)가 아닙니다."
+
+    return True, ""
+
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
     folder_path = None
 
     # 1. 인자 처리
@@ -71,12 +110,12 @@ def main():
             folder_path = os.path.abspath(os.path.join(OUTPUTS_DIR, arg_path))
         else:
             print(f"에러: 지정한 폴더를 찾을 수 없습니다: {arg_path}")
-            return
+            return 1
     else:
         # 인자가 없는 경우, outputs/ 디렉토리 내의 하위 폴더 자동 스캔
         if not os.path.exists(OUTPUTS_DIR):
             print("에러: outputs 디렉토리가 존재하지 않습니다.")
-            return
+            return 1
             
         subdirs = [os.path.join(OUTPUTS_DIR, d) for d in os.listdir(OUTPUTS_DIR) if os.path.isdir(os.path.join(OUTPUTS_DIR, d))]
         
@@ -97,7 +136,7 @@ def main():
             else:
                 print("사용법: python3 render.py <폴더경로>")
                 print("또는 outputs/ 폴더 내에 하위 폴더와 scene_data.json 파일을 생성한 후 인자 없이 실행하세요.")
-                return
+                return 1
         else:
             # 미처리 폴더 중 가장 최근 수정된 폴더 선택
             target_dirs.sort(key=lambda x: os.path.getmtime(x), reverse=True)
@@ -108,7 +147,7 @@ def main():
     scene_data_path = os.path.join(folder_path, "scene_data.json")
     if not os.path.exists(scene_data_path):
         print(f"에러: {folder_path} 내에 scene_data.json 파일이 없습니다.")
-        return
+        return 1
 
     print(f"[*] 렌더링 시작 대상 폴더: {folder_path}")
 
@@ -118,18 +157,18 @@ def main():
             scene_data = json.load(f)
         except Exception as e:
             print(f"에러: scene_data.json 파싱 실패 - {e}")
-            return
+            return 1
 
     if not isinstance(scene_data, list) or len(scene_data) == 0:
         print("에러: scene_data.json 형식이 올바르지 않거나 비어 있습니다.")
-        return
+        return 1
 
     # 마지막 씬의 end 시간을 기준으로 비디오 프레임 수 계산
     try:
         max_end_time = max(scene.get("end", 0.0) for scene in scene_data)
     except Exception as e:
         print(f"에러: 씬 데이터에서 시간 파싱 중 에러 발생 - {e}")
-        return
+        return 1
 
     duration_in_frames = int(math.ceil(max_end_time * FPS))
     # 오버헤드를 막기 위한 최소 1프레임 보장
@@ -236,7 +275,6 @@ def main():
         if disable_audio and os.path.exists(orig_path):
             if not has_audio_stream(single_video_path):
                 print(f"[*] 오디오 복원을 위해 백업 파일({orig_filename})에서 원본을 롤백합니다.")
-                import shutil
                 shutil.copy2(orig_path, single_video_path)
                 
         needs_transcode = (
@@ -250,7 +288,6 @@ def main():
             try:
                 # 최초의 원본 상태를 보존하기 위해 백업이 없을 때만 백업 복사
                 if not os.path.exists(orig_path):
-                    import shutil
                     shutil.copy2(single_video_path, orig_path)
                     print(f"[*] 원본 백업 파일 생성 완료: {orig_filename}")
 
@@ -298,7 +335,6 @@ def main():
             if disable_audio and os.path.exists(orig_path):
                 if not has_audio_stream(video_path):
                     print(f"[*] 오디오 복원을 위해 백업 파일({orig_filename})에서 원본을 롤백합니다.")
-                    import shutil
                     shutil.copy2(orig_path, video_path)
             
             if os.path.exists(video_path):
@@ -312,7 +348,6 @@ def main():
                     print(f"[*] {video_filename} 최적화 및 GOP=1 변환 진행 중...")
                     try:
                         if not os.path.exists(orig_path):
-                            import shutil
                             shutil.copy2(video_path, orig_path)
                             print(f"[*] 원본 백업 파일 생성 완료: {orig_filename}")
 
@@ -444,8 +479,36 @@ def main():
             if not os.path.exists(dst_file) or os.path.getmtime(src_file) > os.path.getmtime(dst_file):
                 try:
                     shutil.copy2(src_file, dst_file)
-                except Exception:
-                    pass
+                except OSError as e:
+                    print(f"[!] 에셋 복사 실패: {src_file} -> {dst_file}: {e}", flush=True)
+
+    public_assets_dir = os.path.join(public_target_dir, "assets")
+    os.makedirs(public_assets_dir, exist_ok=True)
+    for cut in cut_videos_info:
+        image_name = cut.get("imageFileName")
+        if not image_name:
+            continue
+        source_image = os.path.join(folder_path, "assets", image_name)
+        public_image = os.path.join(public_assets_dir, image_name)
+        try:
+            shutil.copy2(source_image, public_image)
+        except OSError as e:
+            print(f"[!] 컷 이미지 복사 실패: {source_image} -> {public_image}: {e}", flush=True)
+            if os.path.exists(temp_props_path):
+                os.remove(temp_props_path)
+            return 1
+
+    missing_cut_images = [
+        cut["imageFileName"]
+        for cut in cut_videos_info
+        if cut.get("imageFileName")
+        and not os.path.isfile(os.path.join(public_target_dir, "assets", cut["imageFileName"]))
+    ]
+    if missing_cut_images:
+        print(f"[!] Remotion 공개 폴더에 컷 이미지가 없습니다: {', '.join(missing_cut_images)}", flush=True)
+        if os.path.exists(temp_props_path):
+            os.remove(temp_props_path)
+        return 1
 
     # 5. 리모션 렌더링 명령 실행
     output_video_path = os.path.join(folder_path, "output.mp4")
@@ -468,6 +531,8 @@ def main():
     print(f"[*] 명령어: {' '.join(cmd)}", flush=True)
     print("PROGRESS:0.08|React 컴포지션 빌드 및 렌더러 준비 중...", flush=True)
     
+    render_succeeded = False
+    encoding_completed = False
     try:
         # my-video 디렉토리에서 명령어 실행 및 실시간 출력 스트리밍
         process = subprocess.Popen(
@@ -490,6 +555,9 @@ def main():
                     line = buffer.strip()
                     if line:
                         print(line, flush=True)
+                        encoded_match = re.search(r'\bEncoded\s+(\d+)\s*/\s*(\d+)\b', line, re.IGNORECASE)
+                        if encoded_match and encoded_match.group(1) == encoded_match.group(2):
+                            encoding_completed = True
                 break
             if char in ("\r", "\n"):
                 line = buffer.strip()
@@ -497,6 +565,10 @@ def main():
                 if not line:
                     continue
                 print(line, flush=True)
+
+                encoded_match = re.search(r'\bEncoded\s+(\d+)\s*/\s*(\d+)\b', line, re.IGNORECASE)
+                if encoded_match and encoded_match.group(1) == encoded_match.group(2):
+                    encoding_completed = True
 
                 # 1. 번들링 진행률 (Bundling 24%)
                 m_bundle = re.search(r'Bundling\s+(\d+)%', line, re.IGNORECASE)
@@ -533,7 +605,18 @@ def main():
                 buffer += char
 
         returncode = process.wait()
-        if returncode == 0:
+        output_valid, validation_error = validate_render_output(output_video_path)
+        render_succeeded = output_valid and (
+            returncode == 0 or encoding_completed
+        )
+
+        if render_succeeded:
+            if returncode != 0:
+                print(
+                    f"[!] Remotion 프로세스가 인코딩 완료 후 비정상 종료했습니다 "
+                    f"(반환 코드: {returncode}). MP4 검증을 통과해 결과물은 정상 완료로 처리합니다.",
+                    flush=True,
+                )
             print("PROGRESS:1.00|렌더링 완료!", flush=True)
             print(f"[+] 성공: 비디오가 성공적으로 생성되었습니다 -> {output_video_path}", flush=True)
 
@@ -553,8 +636,9 @@ def main():
             except Exception as e:
                 print(f"[!] images/ 원본 정리 생략: {e}", flush=True)
         else:
-            print(f"[!] 에러: Remotion 렌더링 명령이 실패했습니다 (반환 코드: {returncode})", flush=True)
-            raise subprocess.CalledProcessError(returncode, cmd)
+            if returncode != 0:
+                print(f"[!] 에러: Remotion 렌더링 명령이 실패했습니다 (반환 코드: {returncode})", flush=True)
+            print(f"[!] MP4 검증 실패: {validation_error}", flush=True)
     except subprocess.CalledProcessError as e:
         print(f"[!] 에러: Remotion 렌더링 명령이 실패했습니다 (반환 코드: {e.returncode})", flush=True)
     except Exception as e:
@@ -565,5 +649,7 @@ def main():
             os.remove(temp_props_path)
             print("[*] 임시 설정 파일을 삭제했습니다.", flush=True)
 
+    return 0 if render_succeeded else 1
+
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

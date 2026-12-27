@@ -47,7 +47,13 @@ from image_generator import batch_generate_images, sync_sequential_images
 
 import social_uploader
 importlib.reload(social_uploader)
-from social_uploader import build_youtube_description, parse_publish_kit, youtube_uploader, instagram_uploader
+from social_uploader import (
+    INSTAGRAM_UPLOAD_USERNAME,
+    build_youtube_description,
+    parse_publish_kit,
+    youtube_uploader,
+    instagram_uploader,
+)
 
 # 페이지 기본 설정
 st.set_page_config(
@@ -910,6 +916,7 @@ with tab_research:
         type=["mhtml", "mht", "html", "htm"],
         key=f"coupang_page_uploader_{selected_folder}"
     )
+    auto_ocr = False
     if coupang_file is not None and st.session_state.get("coupang_ingested") != (selected_folder, coupang_file.file_id):
         import tempfile
         suffix = os.path.splitext(coupang_file.name)[1] or ".html"
@@ -917,13 +924,22 @@ with tab_research:
             tmp.write(coupang_file.getbuffer())
             tmp_path = tmp.name
         try:
-            ingest_coupang_page(tmp_path, current_project_path)
+            ingest_result = ingest_coupang_page(tmp_path, current_project_path)
             st.session_state["coupang_ingested"] = (selected_folder, coupang_file.file_id)
             st.success("쿠팡 상품 상세 수집 완료: `coupang-product.json`")
+            auto_ocr = suffix.lower() in {".mhtml", ".mht"} and ingest_result.get("detail_image_files", 0) > 0
         except Exception as e:
             st.error(f"쿠팡 페이지 파싱 실패: {e}")
         finally:
             os.remove(tmp_path)
+
+    if auto_ocr:
+        with st.spinner("상세 이미지 OCR 자동 실행 중... (CPU, 이미지 10장 기준 약 40초)"):
+            try:
+                run_coupang_ocr(current_project_path)
+                st.success("상세 이미지 OCR 자동 완료")
+            except Exception as e:
+                st.error(f"자동 OCR 실패: {e} 아래 버튼으로 다시 실행할 수 있습니다.")
 
     coupang_data = load_coupang_data(current_project_path)
     if coupang_data:
@@ -951,7 +967,7 @@ with tab_research:
         col_ocr1, col_ocr2 = st.columns([1, 2])
         with col_ocr1:
             run_ocr = st.button(
-                f"🔎 상세 이미지 {n_detail_files}장 OCR 스펙 추출",
+                f"🔁 상세 이미지 {n_detail_files}장 OCR 다시 실행",
                 disabled=n_detail_files == 0,
                 use_container_width=True,
                 help="상세 이미지 속 글자를 읽어 소비전력·단계·타이머·인증·구매주의 등을 뽑습니다 (이미지 10장 기준 약 40초)."
@@ -959,6 +975,8 @@ with tab_research:
         with col_ocr2:
             if n_detail_files == 0:
                 st.caption("상세 이미지 원본이 없습니다. '.mhtml(단일 파일)'로 저장해 올리면 OCR을 쓸 수 있습니다.")
+            else:
+                st.caption("MHTML 업로드 후 OCR이 자동 실행됩니다. 다시 확인하거나 자동 실행에 실패한 경우 버튼으로 재실행하세요.")
         if run_ocr:
             with st.spinner("상세 이미지 OCR 중... (CPU, 이미지 10장 기준 약 40초)"):
                 try:
@@ -1079,6 +1097,7 @@ with tab_research:
 
     with col_btn2:
         include_remotion_render = st.checkbox("🎬 [5단계] 9:16 비디오 렌더링(Remotion)까지 한번에 완성", value=True)
+        st.caption("선택한 뒤 파란 원클릭 버튼을 실행하면 5단계까지 진행합니다.")
         if st.button("⚡ 원클릭 올인원 풀 파이프라인 가동 (기획 ➔ TTS ➔ STT ➔ 이미지 ➔ 9:16 렌더링)", type="primary", use_container_width=True):
             if "직접 입력" not in input_mode and not product_url and not product_text_desc.strip():
                 st.error("상품 URL 또는 제품 설명 중 최소 하나를 입력해 주세요!")
@@ -1087,6 +1106,7 @@ with tab_research:
             else:
                 full_prog = st.progress(0.0)
                 full_status = st.empty()
+                pipeline_stage = "1단계 AI 기획"
                 
                 try:
                     # 1. 기획 생성
@@ -1106,6 +1126,7 @@ with tab_research:
                     save_research_artifacts(current_project_path, res)
                     
                     # 2. TTS 음성 생성
+                    pipeline_stage = "2단계 TTS 음성 생성"
                     active_tts_eng = st.session_state.get("global_tts_engine", selected_tts_engine)
                     tts_label = "무료 Edge-TTS" if active_tts_eng == "edge" else ("Google Gemini-TTS" if active_tts_eng == "gemini" else "Qwen3-TTS")
                     speed_rate = 1.2 if is_product_shorts else 1.5
@@ -1122,12 +1143,14 @@ with tab_research:
                     subprocess.run(tts_cmd, check=True, capture_output=True, text=True)
                     
                     # 3. Whisper STT 자막 싱크
+                    pipeline_stage = "3단계 STT 자막 정렬"
                     full_status.markdown("🔄 **[3단계]** Whisper STT 오디오 음성 분석 & 0.1초 정밀 자막 타임코드 싱크 정렬 중...")
                     full_prog.progress(0.55)
                     stt_cmd = [sys.executable, STT_ALIGN_SCRIPT, current_project_path]
                     subprocess.run(stt_cmd, check=True, capture_output=True, text=True)
                     
                     # 4. 이미지 6컷 일괄 생성 및 9:16 자동 분할
+                    pipeline_stage = "4단계 AI 이미지 생성"
                     active_img_eng = st.session_state.get("global_image_engine", selected_img_engine)
                     eng_label = "무료 FLUX.1" if active_img_eng == "flux" else "Google Gemini"
                     full_status.markdown(f"🔄 **[4단계]** {eng_label} 1x3 에셋 시트 생성 및 9:16 자동 스마트 크롭 중...")
@@ -1139,22 +1162,28 @@ with tab_research:
                     )
 
                     # 5. Remotion 9:16 비디오 렌더링 (선택 시)
+                    render_succeeded = True
                     if include_remotion_render:
+                        pipeline_stage = "5단계 Remotion 렌더링"
                         full_status.markdown("🔄 **[5단계]** Remotion 9:16 비디오 렌더링 중 (프레임 생성 및 실시간 진행률 추적)...")
                         r_prog = st.progress(0.0)
                         r_status = st.empty()
-                        r_success, r_logs = render_remotion_with_progress(current_project_path, r_prog, r_status)
-                        if not r_success:
-                            st.warning("비디오 렌더링 중 오류가 발생했습니다. 6번 탭에서 로그를 확인하세요.")
-                    
-                    full_prog.progress(1.0)
-                    msg_tail = "6번 탭에서 최종 영상을 재생하세요!" if include_remotion_render else "상단 3, 4, 5번 탭에서 확인하세요."
-                    full_status.markdown(f"✅ **[완료]** 모든 파이프라인 처리가 성공적으로 완료되었습니다! {msg_tail}")
-                    st.success(f"🎉 원클릭 풀 파이프라인 가동 성공! {msg_tail}")
-                    st.balloons()
+                        render_succeeded, r_logs = render_remotion_with_progress(current_project_path, r_prog, r_status)
+                        if not render_succeeded:
+                            full_status.markdown("❌ **[5단계]** Remotion 렌더링에 실패했습니다.")
+                            st.error("Remotion 렌더링이 완료되지 않았습니다. 아래 로그를 확인해 주세요.")
+                            with st.expander("Remotion 렌더링 상세 로그", expanded=True):
+                                st.code(r_logs or "렌더링 프로세스에서 로그를 받지 못했습니다.")
+
+                    if render_succeeded:
+                        full_prog.progress(1.0)
+                        msg_tail = "6번 탭에서 최종 영상을 재생하세요!" if include_remotion_render else "상단 3, 4, 5번 탭에서 확인하세요."
+                        full_status.markdown(f"✅ **[완료]** 모든 파이프라인 처리가 성공적으로 완료되었습니다! {msg_tail}")
+                        st.success(f"🎉 원클릭 풀 파이프라인 가동 성공! {msg_tail}")
+                        st.balloons()
                 except Exception as e:
                     full_status.empty()
-                    st.error(f"풀 파이프라인 실행 중 오류 발생: {e}")
+                    st.error(f"풀 파이프라인 {pipeline_stage} 중 오류 발생: {e}")
 
     plan_file = os.path.join(current_project_path, "plan.md")
     if os.path.exists(plan_file):
@@ -2050,8 +2079,11 @@ with tab_publish:
                     yt_status.markdown("🔄 YouTube Data API 연결 및 쇼츠 업로드 진행 중...")
                     try:
                         def on_yt_progress(p):
-                            yt_prog.progress(min(0.95, float(p)))
-                            yt_status.markdown(f"🔄 업로드 전송 중: {int(p * 100)}%...")
+                            yt_prog.progress(min(0.99, float(p)))
+                            if p >= 0.96:
+                                yt_status.markdown("🔄 YouTube 영상 인코딩 완료를 기다린 뒤 맞춤 썸네일을 적용합니다...")
+                            else:
+                                yt_status.markdown(f"🔄 업로드 전송 중: {int(p * 100)}%...")
 
                         upload_t = final_title
                         if auto_shorts_tag and "#Shorts" not in upload_t and "#shorts" not in upload_t:
@@ -2090,7 +2122,7 @@ with tab_publish:
                         if res.get("thumbnail_uploaded"):
                             st.info("🖼️ 유튜브 맞춤 썸네일 등록 완료! (PC 및 채널 검색 목록에 반영됩니다)")
                         elif res.get("thumbnail_note"):
-                            st.warning(f"⚠️ 썸네일 등록 응답: {res['thumbnail_note']}")
+                            st.warning(f"⚠️ 영상은 업로드됐지만 선택한 맞춤 썸네일은 등록되지 않았습니다: {res['thumbnail_note']}")
                         st.balloons()
                     except Exception as e:
                         yt_prog.empty()
@@ -2128,14 +2160,14 @@ with tab_publish:
             
             ig_auth_ok = instagram_uploader.is_authenticated()
             if ig_auth_ok:
-                st.markdown('<div class="status-pill pill-green"><span class="status-dot dot-green"></span> Instagram 로그인 세션 유지됨</div>', unsafe_allow_html=True)
+                st.markdown('<div class="status-pill pill-green"><span class="status-dot dot-green"></span> Instagram 저장 세션 있음 (업로드 시 계정 확인)</div>', unsafe_allow_html=True)
             else:
                 st.markdown('<div class="status-pill pill-gray"><span class="status-dot dot-idle"></span> Instagram 계정 로그인 필요</div>', unsafe_allow_html=True)
 
             col_ig_u1, col_ig_u2 = st.columns(2)
             with col_ig_u1:
-                env_ig_u = os.getenv("INSTAGRAM_USERNAME", "")
-                ig_user = st.text_input("아이디 (Username)", value=env_ig_u, key=f"ig_user_input_{selected_folder}", placeholder="예: your_insta_id")
+                ig_user = INSTAGRAM_UPLOAD_USERNAME
+                st.text_input("아이디 (Username)", value=ig_user, disabled=True)
             with col_ig_u2:
                 env_ig_p = os.getenv("INSTAGRAM_PASSWORD", "")
                 ig_pwd = st.text_input("비밀번호 (Password)", value=env_ig_p, type="password", key=f"ig_pwd_input_{selected_folder}")
@@ -2147,8 +2179,8 @@ with tab_publish:
 
             ig_upload_btn = st.button("▶️ Instagram Reels 즉시 업로드", type="primary", use_container_width=True, key=f"ig_upload_btn_{selected_folder}")
             if ig_upload_btn:
-                if not ig_auth_ok and (not ig_user.strip() or not ig_pwd.strip()):
-                    st.error("인스타그램 아이디와 비밀번호를 입력해 주세요!")
+                if not ig_auth_ok and not ig_pwd.strip():
+                    st.error(f"Instagram {INSTAGRAM_UPLOAD_USERNAME} 계정 비밀번호를 입력해 주세요.")
                 else:
                     ig_prog = st.progress(0.0)
                     ig_status = st.empty()
@@ -2183,7 +2215,7 @@ with tab_publish:
                 st.markdown("""
                 • 최초 1회 로그인 성공 시 세션 쿠키가 `credentials/instagram_session.json`에 안전하게 보관되어, 다음부터는 비번 입력 없이 자동 로그인됩니다.  
                 • 2단계 인증(2FA)이 켜져 있는 계정은 2FA 입력란에 발송된 6자리 번호를 함께 넣고 업로드하세요.  
-                • 계정 정보를 `.env` 파일에 `INSTAGRAM_USERNAME=...`, `INSTAGRAM_PASSWORD=...` 로 저장해두면 자동 입력됩니다.
+                • 업로드 계정은 `DanielYoon`으로 고정되어 있습니다. 비밀번호는 입력란 또는 `.env`의 `INSTAGRAM_PASSWORD`로 제공할 수 있습니다.
                 """)
 
 # ------------------------------------------------------------------

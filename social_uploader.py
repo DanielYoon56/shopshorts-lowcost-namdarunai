@@ -20,8 +20,18 @@ CREDENTIALS_DIR.mkdir(exist_ok=True)
 
 YOUTUBE_TOKEN_FILE = CREDENTIALS_DIR / "youtube_token.json"
 INSTAGRAM_SESSION_FILE = CREDENTIALS_DIR / "instagram_session.json"
+INSTAGRAM_UPLOAD_USERNAME = "DanielYoon"
 
 COUPANG_PARTNERS_DISCLOSURE = "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+
+
+def _raise_if_instagram_client_outdated(error: Exception) -> None:
+    if "your version of instagram is out of date" in str(error).casefold():
+        raise RuntimeError(
+            "Instagram이 로그인 클라이언트를 오래된 버전으로 판단해 로그인을 거부했습니다. "
+            f"공식 Instagram 앱을 최신 버전으로 업데이트하고 {INSTAGRAM_UPLOAD_USERNAME} 계정에 "
+            "직접 로그인해 보안 확인을 마친 뒤 다시 시도해 주세요. 계속되면 Instagram 측 제한일 수 있습니다."
+        ) from error
 
 
 def build_youtube_description(description: str = "", affiliate_url: str = "", hashtags: str = "") -> str:
@@ -155,6 +165,8 @@ def parse_publish_kit(project_folder: str) -> dict:
 # 2. 유튜브 쇼츠 업로더 (YouTube Data API v3)
 # =====================================================================
 class YouTubeUploader:
+    VIDEO_PROCESSING_TIMEOUT_SECONDS = 600
+    VIDEO_PROCESSING_POLL_INTERVAL_SECONDS = 5
     SCOPES = [
         "https://www.googleapis.com/auth/youtube.upload",
         "https://www.googleapis.com/auth/youtube.force-ssl",
@@ -298,6 +310,31 @@ class YouTubeUploader:
 
         return build("youtube", "v3", credentials=creds)
 
+    def _wait_for_video_processing(self, service, video_id: str, progress_callback=None) -> None:
+        deadline = time.monotonic() + self.VIDEO_PROCESSING_TIMEOUT_SECONDS
+        while True:
+            response = service.videos().list(
+                part="processingDetails",
+                id=video_id,
+            ).execute()
+            items = response.get("items", [])
+            details = items[0].get("processingDetails", {}) if items else {}
+            status = details.get("processingStatus")
+
+            if status == "succeeded":
+                return
+            if status in {"failed", "terminated"}:
+                reason = details.get("processingFailureReason", "원인을 확인할 수 없습니다.")
+                raise RuntimeError(f"YouTube 영상 처리에 실패했습니다: {reason}")
+
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("10분 안에 YouTube 영상 처리가 완료되지 않았습니다.")
+
+            if progress_callback:
+                progress_callback(0.96)
+            time.sleep(min(self.VIDEO_PROCESSING_POLL_INTERVAL_SECONDS, remaining))
+
     def upload_shorts(
         self,
         video_path: str,
@@ -318,6 +355,8 @@ class YouTubeUploader:
 
         if not os.path.exists(video_path):
             raise FileNotFoundError(f"업로드할 비디오 파일이 없습니다: {video_path}")
+        if thumbnail_path and not os.path.isfile(thumbnail_path):
+            raise FileNotFoundError(f"선택한 YouTube 썸네일 파일이 없습니다: {thumbnail_path}")
 
         # 쇼츠 인식 보장을 위해 제목에 #Shorts 포함 확인
         upload_title = title.strip()
@@ -362,10 +401,10 @@ class YouTubeUploader:
 
         video_id = response.get("id")
 
-        # 썸네일 업로드 처리 (YouTube 2MB 제한 준수 및 인코딩 등록 대기 3회 재시도)
+        # Shorts 커스텀 썸네일은 동영상 처리가 끝난 뒤 설정해야 적용된다.
         thumbnail_uploaded = False
         thumbnail_note = ""
-        if thumbnail_path and os.path.exists(thumbnail_path):
+        if thumbnail_path:
             if progress_callback:
                 progress_callback(0.96)
 
@@ -387,19 +426,16 @@ class YouTubeUploader:
 
             mime_t = "image/jpeg" if actual_thumb_path.lower().endswith((".jpg", ".jpeg")) else "image/png"
             
-            # 유튜브 백엔드에서 비디오 ID 생성 직후 썸네일을 즉시 붙이면 거부되거나 덮어쓰여질 수 있으므로 재시도 처리
-            for attempt in range(1, 4):
-                try:
-                    time.sleep(attempt * 2)  # 2초, 4초, 6초 지연 후 시도
-                    thumb_media = MediaFileUpload(actual_thumb_path, mimetype=mime_t)
-                    service.thumbnails().set(videoId=video_id, media_body=thumb_media).execute()
-                    thumbnail_uploaded = True
-                    thumbnail_note = "정상 등록 완료"
-                    print(f"[+] YouTube 맞춤 썸네일 등록 성공! (시도 {attempt}회)")
-                    break
-                except Exception as te:
-                    thumbnail_note = str(te)
-                    print(f"[!] YouTube 썸네일 등록 시도 {attempt}회 실패: {te}")
+            try:
+                self._wait_for_video_processing(service, video_id, progress_callback)
+                thumb_media = MediaFileUpload(actual_thumb_path, mimetype=mime_t)
+                service.thumbnails().set(videoId=video_id, media_body=thumb_media).execute()
+                thumbnail_uploaded = True
+                thumbnail_note = "정상 등록 완료"
+                print("[+] YouTube 맞춤 썸네일 등록 성공!")
+            except Exception as te:
+                thumbnail_note = f"영상 업로드는 완료됐지만 썸네일 적용에 실패했습니다: {te}"
+                print(f"[!] YouTube 맞춤 썸네일 등록 실패: {te}")
 
             # 임시 최적화 파일 정리
             if temp_thumb_jpg and os.path.exists(temp_thumb_jpg):
@@ -434,30 +470,66 @@ class InstagramUploader:
         """instagrapi Client 인스턴스 획득 및 로그인"""
         from instagrapi import Client
 
+        user = INSTAGRAM_UPLOAD_USERNAME
         cl = Client()
         cl.delay_range = [2, 5]  # 안정적인 API 딜레이
+        session_account_mismatch = False
+        session_invalid = False
 
         # 1. 기존 세션 파일 재사용 시도
         if self.session_file.exists():
             try:
                 cl.load_settings(str(self.session_file))
-                # 세션 유효성 테스트
-                cl.get_timeline_feed()
-                return cl
+                try:
+                    account = cl.account_info()
+                except Exception as e:
+                    if "your version of instagram is out of date" not in str(e).casefold():
+                        raise
+                    # Reuse the session if the prior session check still works;
+                    # some Instagram endpoints may reject this extra account lookup.
+                    cl.get_timeline_feed()
+                    return cl
+
+                session_username = getattr(account, "username", "")
+                if session_username.casefold() == user.casefold():
+                    return cl
+                session_account_mismatch = bool(session_username)
             except Exception as e:
-                print(f"[*] 기존 인스타그램 세션 만료 또는 무효, 재로그인 시도: {e}")
+                session_invalid = True
+                _raise_if_instagram_client_outdated(e)
+                if "login_required" in str(e).casefold():
+                    print("[*] 저장된 Instagram 세션이 만료되어 새 로그인으로 전환합니다.")
+                else:
+                    print(f"[*] 기존 인스타그램 세션 무효, 재로그인 시도: {e}")
 
         # 2. 신규 로그인 진행
-        user = username or os.getenv("INSTAGRAM_USERNAME")
         pwd = password or os.getenv("INSTAGRAM_PASSWORD")
 
-        if not user or not pwd:
-            raise ValueError("인스타그램 아이디(Username)와 비밀번호가 필요합니다.")
+        if not pwd:
+            if session_account_mismatch:
+                raise ValueError(
+                    f"저장된 Instagram 세션은 {user} 계정이 아닙니다. "
+                    f"{user} 계정 비밀번호를 입력해 다시 로그인해 주세요."
+                )
+            if session_invalid:
+                raise ValueError(
+                    f"저장된 Instagram 로그인 세션이 만료되었습니다. "
+                    f"{user} 계정 비밀번호를 입력하고, 2단계 인증을 사용하면 인증 코드도 입력해 주세요."
+                )
+            raise ValueError(f"Instagram {user} 계정 비밀번호가 필요합니다.")
 
-        if verification_code:
-            cl.login(user, pwd, verification_code=verification_code)
-        else:
-            cl.login(user, pwd)
+        if session_account_mismatch or session_invalid:
+            cl = Client()
+            cl.delay_range = [2, 5]
+
+        try:
+            if verification_code:
+                cl.login(user, pwd, verification_code=verification_code)
+            else:
+                cl.login(user, pwd)
+        except Exception as e:
+            _raise_if_instagram_client_outdated(e)
+            raise
 
         # 세션 저장
         cl.dump_settings(str(self.session_file))
@@ -490,11 +562,15 @@ class InstagramUploader:
         thumb = thumbnail_path if (thumbnail_path and os.path.exists(thumbnail_path)) else None
         
         # 릴스 업로드 실행 (clip_upload)
-        media = cl.clip_upload(
-            path=video_path,
-            caption=caption,
-            thumbnail=thumb
-        )
+        try:
+            media = cl.clip_upload(
+                path=video_path,
+                caption=caption,
+                thumbnail=thumb
+            )
+        except Exception as e:
+            _raise_if_instagram_client_outdated(e)
+            raise
 
         if progress_callback:
             progress_callback(1.0, "릴스 업로드 완료!")

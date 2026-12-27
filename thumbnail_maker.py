@@ -5,7 +5,7 @@ thumbnail_maker.py
 [표준 디자인 규격]
 1. 폰트: 간판체 볼드 - Black Han Sans (검은고딕)
 2. 컬러: 1줄(위) 형광 녹색(#00FF66), 2줄(아래) 형광 핑크(#FF1493)
-3. 레이아웃: start_y=160 (상단 배치로 중앙 제품 영역 보존), 굵은 블랙 외곽선(8px) + 입체 섀도우
+3. 레이아웃: start_y=140, 문구 자동 줄바꿈 및 1000px 안전 폭, 굵은 블랙 외곽선(8px)
 4. 캔버스: 1080x1920 (9:16) 풀스크린 꽉 채움 (상하 흰색/검은색 레터박스 여백 자동 감지 및 제거)
 5. 텍스트 정제: 불필요한 메타 라벨('메인 카피:', '서브 카피:', '**' 등) 및 테두리 박스 완전 배제
 6. 저장: '섬네일.jpg'(YouTube 2MB 이하 규격 최적화) 및 'assets/custom_thumbnail.jpg'
@@ -225,6 +225,64 @@ def extract_thumbnail_copy(project_folder: str) -> str:
     return f"{clean_name} 솔직 후기!\n이거 진짜 물건이네"
 
 
+def _wrap_thumbnail_line(text, draw, font, max_width, stroke_width):
+    lines = []
+    current = ""
+    for char in text.strip():
+        candidate = current + char
+        bbox = draw.textbbox((0, 0), candidate, font=font, stroke_width=stroke_width)
+        if current and bbox[2] - bbox[0] > max_width:
+            split_at = current.rfind(" ")
+            if split_at >= 0:
+                lines.append(current[:split_at].rstrip())
+                current = (current[split_at + 1:] + char).lstrip()
+            else:
+                lines.append(current.rstrip())
+                current = char
+        else:
+            current = candidate
+    if current.strip():
+        lines.append(current.strip())
+    return lines
+
+
+def _fit_thumbnail_text(copy_text, draw):
+    raw_lines = [clean_thumbnail_line(line) for line in copy_text.splitlines()]
+    raw_lines = [line for line in raw_lines if line]
+    colors = ["#00FF66", "#FF1493"]
+    max_width = 1000
+    max_height = 600
+    line_gap = 18
+    stroke_width = 8
+
+    for size in range(128, 31, -2):
+        try:
+            font = ImageFont.truetype(FONT_PATH, size)
+        except Exception:
+            font = ImageFont.load_default()
+            break
+
+        layout = []
+        for idx, text in enumerate(raw_lines):
+            color = colors[idx] if idx < len(colors) else "#FFFFFF"
+            for line in _wrap_thumbnail_line(text, draw, font, max_width, stroke_width):
+                bbox = draw.textbbox((0, 0), line, font=font, stroke_width=stroke_width)
+                layout.append((line, color, bbox))
+
+        total_height = sum(bbox[3] - bbox[1] for _, _, bbox in layout)
+        total_height += max(0, len(layout) - 1) * line_gap
+        if total_height <= max_height:
+            return font, layout, line_gap
+
+    layout = []
+    for idx, text in enumerate(raw_lines):
+        color = colors[idx] if idx < len(colors) else "#FFFFFF"
+        for line in _wrap_thumbnail_line(text, draw, font, max_width, stroke_width):
+            bbox = draw.textbbox((0, 0), line, font=font, stroke_width=stroke_width)
+            layout.append((line, color, bbox))
+    return font, layout, line_gap
+
+
 def find_best_background_image(project_folder: str) -> str | None:
     """썸네일 배경으로 사용할 최적의 이미지 탐색"""
     # 01_Cut1_Hook.jpg 등 패턴 탐색
@@ -262,8 +320,7 @@ def generate_shorts_thumbnail(
     """
     고화질 9:16 유튜브 쇼츠 썸네일 자동 합성 생성
     - 박스 및 추천템 배지 완전 제거
-    - 1줄: 메인 카피 분홍색(#FF2A85) 굵은 글씨 한 줄
-    - 2줄: 서브 카피 초록색(#00E676) 같은 크기 폰트 한 줄
+    - 메인/서브 카피 자동 줄바꿈 및 화면 크기에 맞춘 큰 글씨
     """
     if not copy_text:
         copy_text = extract_thumbnail_copy(project_folder)
@@ -286,58 +343,27 @@ def generate_shorts_thumbnail(
     # 2. 상단 텍스트 가독성을 위한 은은한 비네팅 그라데이션 레이어
     overlay = Image.new("RGBA", bg.size, (0, 0, 0, 0))
     draw_overlay = ImageDraw.Draw(overlay)
-    for y in range(650):
-        alpha = int(110 * (1.0 - (y / 650) ** 1.3))
+    for y in range(760):
+        alpha = int(110 * (1.0 - (y / 760) ** 1.3))
         if alpha > 0:
             draw_overlay.line([(0, y), (1080, y)], fill=(0, 0, 0, alpha))
     bg = Image.alpha_composite(bg, overlay)
 
-    # 3. 텍스트 추출: 메인 카피 1줄, 서브 카피 1줄
-    raw_lines = [clean_thumbnail_line(l) for l in copy_text.splitlines()]
-    raw_lines = [l for l in raw_lines if l]
-
-    main_copy = raw_lines[0] if len(raw_lines) > 0 else ""
-    sub_copy = raw_lines[1] if len(raw_lines) > 1 else ""
-    display_lines = [l for l in [main_copy, sub_copy] if l]
-
-    # 4. 간판체(검은고딕) 타이포그래피 자동 스케일링 (102pt부터 시작, 1010px 폭 한 줄 맞춤)
+    # 3. 텍스트 자동 줄바꿈 및 크기 계산
     draw = ImageDraw.Draw(bg)
-    font_size = 102
-    try:
-        for f_sz in range(102, 58, -2):
-            font_test = ImageFont.truetype(FONT_PATH, f_sz)
-            max_w = max(
-                (draw.textbbox((0, 0), l, font=font_test, stroke_width=8)[2] - 
-                 draw.textbbox((0, 0), l, font=font_test, stroke_width=8)[0])
-                for l in display_lines
-            ) if display_lines else 0
-            if max_w <= 1010:
-                font_size = f_sz
-                break
-            font_size = f_sz
-        font_main = ImageFont.truetype(FONT_PATH, font_size)
-    except Exception:
-        font_main = ImageFont.load_default()
+    font_main, text_layout, line_gap = _fit_thumbnail_text(copy_text, draw)
 
-    # 5. 텍스트 렌더링 (간판체 볼드 스타일)
-    # 1줄(위): 형광 녹색(#00FF66), 2줄(아래): 형광 핑크색(#FF1493)
-    # 상단 위치 조정: 한 글자 행 높이만큼 위로 이동 (290 -> 160)
-    start_y = 160
-    line_bboxes = [draw.textbbox((0, 0), line, font=font_main, stroke_width=8) for line in display_lines]
-    line_h = max((bb[3] - bb[1]) for bb in line_bboxes) if line_bboxes else 100
-
+    # 4. 텍스트 렌더링
+    start_y = 140
     cur_y = start_y
-    colors = ["#00FF66", "#FF1493"]  # 1줄: 형광 녹색, 2줄: 형광 핑크
-
-    for idx, line in enumerate(display_lines):
-        line_bb = draw.textbbox((0, 0), line, font=font_main, stroke_width=8)
+    for line, text_color, line_bb in text_layout:
         w = line_bb[2] - line_bb[0]
-        x = (1080 - w) // 2
-        text_color = colors[idx] if idx < len(colors) else "#FFFFFF"
+        x = (1080 - w) // 2 - line_bb[0]
+        draw_y = cur_y - line_bb[1]
 
         # 입체 블랙 섀도우 (시인성 극대화)
         draw.text(
-            (x + 5, cur_y + 6),
+            (x + 5, draw_y + 6),
             line,
             font=font_main,
             fill="#000000",
@@ -346,14 +372,14 @@ def generate_shorts_thumbnail(
         )
         # 간판체 메인 텍스트 (형광 녹색/형광 핑크 + 진한 블랙 외곽선)
         draw.text(
-            (x, cur_y),
+            (x, draw_y),
             line,
             font=font_main,
             fill=text_color,
             stroke_width=8,
             stroke_fill="#000000"
         )
-        cur_y += line_h + 30
+        cur_y += line_bb[3] - line_bb[1] + line_gap
 
     # 5. 최종 이미지 저장 (YouTube 2MB 규격 완벽 호환 단일 고화질 JPEG 저장)
     # 중복 저장 방지: 최상위 '섬네일.jpg' 단일 파일로 관리하며 assets/ 내 중복 파일 및 .png 파일 자동 제거
